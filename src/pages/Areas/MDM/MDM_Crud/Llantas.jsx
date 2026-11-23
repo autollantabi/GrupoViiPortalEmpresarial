@@ -11,10 +11,11 @@ import { ModalUI } from "components/UI/Components/ModalUI";
 import { IconUI } from "components/UI/Components/IconsUI";
 import { hexToRGBA } from "utils/colors";
 import { toast } from "react-toastify";
-import { parseLlantas, getItemsByRole, saveItemsRole5Bulk, patchItemsRole3Bulk, rejectItemPhase, uploadItemImages, uploadItemImagesSharepoint, checkDesignImage, linkExistingItemImage, getItemsDWHByLinea, createItemFromDWH, approveItemMDM, getNeumaticosDWH, getItemsCaracteristicas, syncItemsToSap, getMarcaProveedorProcedencia } from "services/mdmService";
-import { ListarEmpresasAdmin } from "services/administracionService";
+import { parseLlantas, getItemsByRole, saveItemsRole5Bulk, patchItemsRole3Bulk, rejectItemPhase, uploadItemImages, uploadItemImagesSharepoint, checkDesignImage, linkExistingItemImage, getItemsDWHByLinea, createItemFromDWH, approveItemMDM, getNeumaticosDWH, getItemsCaracteristicas, syncItemsToSap, getMarcaProveedorProcedencia, getEmpresasDWH, getColorLetraLlanta } from "services/mdmService";
 import { ListarProveedores } from "services/importacionesService";
 import { generateSAPExport } from "assets/templates/mdmTemplate";
+import LlantasCreacionArticulos from "./LlantasCreacionArticulos";
+import LlantasRevisionTecnica from "./LlantasRevisionTecnica";
 import styled from "styled-components";
 
 /* ------------------------------------------------------------------ */
@@ -503,14 +504,17 @@ const DICCIONARIO_COLOR_LETRA_CODIGO = {
     "99": "",
 };
 
-const OPTIONS_COLOR_LETRA = [
-    { value: "00", label: "00" },
-    { value: "01", label: "01" },
-    { value: "02", label: "02" },
-    { value: "03", label: "03" },
-    { value: "04", label: "04" },
-    { value: "99", label: "99" },
-];
+// El permiso de ALCANCE.EMPRESAS (contexto del usuario) todavía usa los IDs numéricos del
+// backend legacy (empr_id), aunque las empresas en sí ahora vienen de core.dim_empresas
+// (DWH Postgres), que solo tiene el nombre. Este puente evita romper ese scoping de permisos.
+// GRUPOVII (id 6) no tiene inventario de llantas, así que no está en core.dim_empresas.
+const EMPRESA_NOMBRE_A_ID_LEGACY = {
+    AUTOLLANTA: 1,
+    MAXXIMUNDO: 2,
+    STOX: 3,
+    IKONIX: 4,
+    AUTOMAX: 5,
+};
 
 // MAXXIS LIVIANO / MAXXIS PESADO son marcas distintas para el resto del sistema
 // (selección, mapeo de codMarca, etc.), pero en el nombre del sistema ambas deben
@@ -844,10 +848,12 @@ function Llantas() {
     useEffect(() => {
         const fetchEmpresas = async () => {
             try {
-                const resp = await ListarEmpresasAdmin();
+                const resp = await getEmpresasDWH();
                 const dict = {};
                 resp.forEach(emp => {
-                    dict[emp.ID] = emp.NOMBRE;
+                    const nombre = emp.EMPRESA;
+                    const id = EMPRESA_NOMBRE_A_ID_LEGACY[nombre] || nombre;
+                    dict[id] = nombre;
                 });
                 setDiccionarioEmpresas(dict);
             } catch (error) {
@@ -855,6 +861,22 @@ function Llantas() {
             }
         };
         fetchEmpresas();
+    }, []);
+
+    // Catálogo "Color Letra" (portal_empresarial.color_letra_llanta). Antes era la constante
+    // fija OPTIONS_COLOR_LETRA; ahora es editable en base de datos.
+    const [opcionesColorLetra, setOpcionesColorLetra] = useState([]);
+
+    useEffect(() => {
+        const fetchColorLetra = async () => {
+            try {
+                const resp = await getColorLetraLlanta();
+                setOpcionesColorLetra(resp.map(c => ({ value: c.CLT_CODIGO, label: c.CLT_CODIGO })));
+            } catch (error) {
+                console.error("Error fetching color letra llanta:", error);
+            }
+        };
+        fetchColorLetra();
     }, []);
 
 
@@ -2218,6 +2240,17 @@ function Llantas() {
         );
     }
 
+    // Rol Compras (creación de artículos): nueva interfaz dedicada, en vez de la
+    // pantalla compartida de abajo (pensada para los demás roles del flujo).
+    if (idRolPrincipal === 5) {
+        return <LlantasCreacionArticulos />;
+    }
+
+    // Rol Técnico/Supervisor (revisión técnica, fase 2): ídem, nueva interfaz dedicada.
+    if (idRolPrincipal === 3) {
+        return <LlantasRevisionTecnica />;
+    }
+
     return (
         <div style={{ padding: 20, gap: 16, overflow: "auto", width: "100%", height: "100%", display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
@@ -2982,7 +3015,7 @@ function Llantas() {
                                                         <Td $densa><InputUI style={{ height: "30px", fontSize: "12px", minHeight: "30px", textTransform: "uppercase", minWidth: "100px" }} value={item.letraDiseño || ""} onChange={(v) => actualizarCampoFila(item.id, "letraDiseño", v)} /></Td>
                                                         <Td $densa>
                                                             <SelectUI
-                                                                options={OPTIONS_COLOR_LETRA}
+                                                                options={opcionesColorLetra}
                                                                 value={item.colorLetra ? { value: item.colorLetra, label: item.colorLetra } : null}
                                                                 onChange={(v) => actualizarCampoFila(item.id, "colorLetra", v?.value)}
                                                                 minWidth="100px"
@@ -3227,7 +3260,7 @@ function Llantas() {
                                                         <Td $densa><InputUI style={{ height: "30px", fontSize: "12px", minHeight: "30px", textTransform: "uppercase", minWidth: "100px" }} value={item.letraDiseño || ""} onChange={(v) => actualizarCampoFila(item.id, "letraDiseño", v)} /></Td>
                                                         <Td $densa>
                                                             <SelectUI
-                                                                options={OPTIONS_COLOR_LETRA}
+                                                                options={opcionesColorLetra}
                                                                 value={item.colorLetra ? { value: item.colorLetra, label: item.colorLetra } : null}
                                                                 onChange={(v) => actualizarCampoFila(item.id, "colorLetra", v?.value)}
                                                                 minWidth="100px"
@@ -3428,7 +3461,7 @@ function Llantas() {
                                                         <Td $densa><InputUI style={{ height: "30px", fontSize: "12px", minHeight: "30px", textTransform: "uppercase", minWidth: "100px" }} value={item.letraDiseño || ""} onChange={(v) => actualizarCampoFila(item.id, "letraDiseño", v)} /></Td>
                                                         <Td $densa>
                                                             <SelectUI
-                                                                options={OPTIONS_COLOR_LETRA}
+                                                                options={opcionesColorLetra}
                                                                 value={item.colorLetra ? { value: item.colorLetra, label: item.colorLetra } : null}
                                                                 onChange={(v) => actualizarCampoFila(item.id, "colorLetra", v?.value)}
                                                                 minWidth="100px"

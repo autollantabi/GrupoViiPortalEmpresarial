@@ -335,6 +335,171 @@ export const getMarcaProveedorProcedencia = async () => {
 };
 
 /**
+ * Obtiene el catálogo de empresas desde core.dim_empresas (DWH Postgres).
+ * @returns {Promise<Array>}
+ */
+export const getEmpresasDWH = async () => {
+    try {
+        const response = await axiosInstanceNew.get("/dwh-postgres/empresas");
+        if (response.data && response.data.status === "Ok!") {
+            return response.data.data;
+        }
+        return [];
+    } catch (error) {
+        console.error("Error en getEmpresasDWH:", error);
+        throw error;
+    }
+};
+
+/**
+ * Obtiene el catálogo de colores de letra para Llantas/Llantas Moto, desde
+ * portal_empresarial.color_letra_llanta (DWH Postgres).
+ * @returns {Promise<Array>}
+ */
+export const getColorLetraLlanta = async () => {
+    try {
+        const response = await axiosInstanceNew.get("/dwh-postgres/color-letra-llanta");
+        if (response.data && response.data.status === "Ok!") {
+            return response.data.data;
+        }
+        return [];
+    } catch (error) {
+        console.error("Error en getColorLetraLlanta:", error);
+        throw error;
+    }
+};
+
+/**
+ * Obtiene los artículos activos del MDM de Llantas (portal_empresarial.items_llantas),
+ * en orden de creación ascendente, para hidratar LlantasCreacionArticulos.jsx.
+ * @returns {Promise<Array>}
+ */
+export const getItemsLlantas = async () => {
+    try {
+        const response = await axiosInstanceNew.get("/mdm/items-llantas");
+        if (response.data && response.data.status === "Ok!") {
+            return response.data.data;
+        }
+        return [];
+    } catch (error) {
+        console.error("Error en getItemsLlantas:", error);
+        throw error;
+    }
+};
+
+/**
+ * Guarda en lote los artículos del MDM de Llantas. Las líneas inválidas no impiden
+ * que el resto del lote se guarde: vienen reportadas en la respuesta (`errors`, por
+ * índice dentro de `items`).
+ * @param {Array<Object>} items
+ * @returns {Promise<{ creados: Array, errors: Array }>}
+ */
+export const guardarItemsLlantas = async (items) => {
+    try {
+        const response = await axiosInstanceNew.post("/mdm/items-llantas", { items });
+        return {
+            creados: response.data?.data || [],
+            errors: response.data?.errors || [],
+        };
+    } catch (error) {
+        const data = error?.response?.data;
+        if (data) {
+            return { creados: data.data || [], errors: data.errors || [], message: data.message };
+        }
+        console.error("Error en guardarItemsLlantas:", error);
+        throw error;
+    }
+};
+
+/**
+ * Guarda cada artículo (igual que guardarItemsLlantas) y además avanza su fase: a
+ * Técnico si no estaba rechazado, o de vuelta a la fase que lo rechazó si sí lo
+ * estaba (se da por resuelto el motivo de rechazo).
+ * @param {Array<Object>} items
+ * @returns {Promise<{ creados: Array, errors: Array }>}
+ */
+export const enviarARevisionLlantas = async (items) => {
+    try {
+        const response = await axiosInstanceNew.post("/mdm/items-llantas/enviar-a-revision", { items });
+        return {
+            creados: response.data?.data || [],
+            errors: response.data?.errors || [],
+        };
+    } catch (error) {
+        const data = error?.response?.data;
+        if (data) {
+            return { creados: data.data || [], errors: data.errors || [], message: data.message };
+        }
+        console.error("Error en enviarARevisionLlantas:", error);
+        throw error;
+    }
+};
+
+/**
+ * Obtiene los artículos activos del MDM de Llantas que están en la fase Técnico,
+ * para hidratar LlantasRevisionTecnica.jsx.
+ * @returns {Promise<Array>}
+ */
+export const getItemsLlantasTecnico = async () => {
+    try {
+        const response = await axiosInstanceNew.get("/mdm/items-llantas-tecnico");
+        if (response.data && response.data.status === "Ok!") {
+            return response.data.data;
+        }
+        return [];
+    } catch (error) {
+        console.error("Error en getItemsLlantasTecnico:", error);
+        throw error;
+    }
+};
+
+/**
+ * Guarda en lote los campos técnicos de los artículos en fase Técnico.
+ * @param {Array<Object>} items
+ * @returns {Promise<{ creados: Array, errors: Array }>}
+ */
+export const guardarItemsLlantasTecnico = async (items) => {
+    try {
+        const response = await axiosInstanceNew.post("/mdm/items-llantas-tecnico", { items });
+        return {
+            creados: response.data?.data || [],
+            errors: response.data?.errors || [],
+        };
+    } catch (error) {
+        const data = error?.response?.data;
+        if (data) {
+            return { creados: data.data || [], errors: data.errors || [], message: data.message };
+        }
+        console.error("Error en guardarItemsLlantasTecnico:", error);
+        throw error;
+    }
+};
+
+/**
+ * Guarda cada artículo (igual que guardarItemsLlantasTecnico) y además avanza su
+ * fase: a Marketing si no estaba rechazado, o de vuelta a la fase que lo rechazó si
+ * sí lo estaba.
+ * @param {Array<Object>} items
+ * @returns {Promise<{ creados: Array, errors: Array }>}
+ */
+export const enviarASiguienteFaseTecnicoLlantas = async (items) => {
+    try {
+        const response = await axiosInstanceNew.post("/mdm/items-llantas-tecnico/enviar-siguiente-fase", { items });
+        return {
+            creados: response.data?.data || [],
+            errors: response.data?.errors || [],
+        };
+    } catch (error) {
+        const data = error?.response?.data;
+        if (data) {
+            return { creados: data.data || [], errors: data.errors || [], message: data.message };
+        }
+        console.error("Error en enviarASiguienteFaseTecnicoLlantas:", error);
+        throw error;
+    }
+};
+
+/**
  * Obtiene las características de los ítems (categorías, segmentos, aplicaciones, ejes).
  * @returns {Promise<Object>}
  */
