@@ -424,6 +424,7 @@ function MDMImagenes() {
                 <Th>Empresa</Th>
                 <Th>Código SAP</Th>
                 <Th>Artículo</Th>
+                <Th>Cod. Proveedor</Th>
                 <Th>Imagen PNG</Th>
                 <Th>Imagen WebP</Th>
               </tr>
@@ -436,6 +437,7 @@ function MDMImagenes() {
                     <Td>{item.EMPRESA}</Td>
                     <Td>{item.IDENTIFICADOR}</Td>
                     <Td $wrap>{item.NOMBRE || "—"}</Td>
+                    <Td>{item.CODIGO_PROVEEDOR || "—"}</Td>
                     {["png", "webp"].map((tipo) => (
                       <Td key={tipo}>
                         <ImagenCelda
