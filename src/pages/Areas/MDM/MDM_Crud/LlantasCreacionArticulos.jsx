@@ -280,9 +280,13 @@ const TarjetaProceso = styled.div`
 // fuera, con un outline que no suma al tamaño de la caja. display:inline-block (en
 // vez del block por defecto) es necesario para que el wrapper abrace el ancho real
 // del select en vez de estirarse al 100% de la celda -- si no, el outline queda
-// dibujado más grande que el control, no pegado a su borde.
+// dibujado más grande que el control, no pegado a su borde. $bloque vuelve a block
+// + width:100% para los inputs de texto (p. ej. Descripción), que sí necesitan
+// ocupar todo el ancho de su columna -- si no, el input que tiene width:"100%"
+// termina midiendo el 100% de un wrapper inline-block achicado a su contenido.
 const CampoInvalido = styled.div`
-    display: inline-block;
+    display: ${({ $bloque }) => ($bloque ? "block" : "inline-block")};
+    ${({ $bloque }) => ($bloque ? "width: 100%;" : "")}
     vertical-align: middle;
     outline: ${({ $invalido, theme }) => ($invalido ? `1.5px solid ${theme?.colors?.error || "#dc3545"}` : "none")};
     outline-offset: 1px;
@@ -834,7 +838,7 @@ const LlantasCreacionArticulos = () => {
                     : erroresGuardado[item.id];
                 return (
                     <div>
-                        <CampoInvalido $invalido={camposInvalidos[item.id]?.has("descripcion")}>
+                        <CampoInvalido $bloque $invalido={camposInvalidos[item.id]?.has("descripcion")}>
                             <InputUI
                                 style={{ height: "30px", fontSize: "12px", minHeight: "30px", width: "100%" }}
                                 value={item.descripcion || ""}
@@ -1111,7 +1115,19 @@ const LlantasCreacionArticulos = () => {
                             <strong>Fecha:</strong>{" "}
                             {modalMotivoRechazo.fecha ? new Date(modalMotivoRechazo.fecha).toLocaleString() : ""}
                         </TextUI>
-                        <TextUI size="13px"><strong>Motivo:</strong> {modalMotivoRechazo.motivo}</TextUI>
+                        <div>
+                            <TextUI size="13px"><strong>Motivo:</strong></TextUI>
+                            <div
+                                style={{
+                                    marginTop: "4px",
+                                    padding: "8px 10px",
+                                    borderRadius: "6px",
+                                    backgroundColor: COLOR_FILA_RECHAZADA,
+                                }}
+                            >
+                                <TextUI size="13px">{modalMotivoRechazo.motivo}</TextUI>
+                            </div>
+                        </div>
                     </div>
                 )}
             </ModalUI>

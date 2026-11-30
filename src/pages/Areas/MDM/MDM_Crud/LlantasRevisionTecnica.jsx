@@ -13,6 +13,7 @@ import {
     getItemsLlantasTecnico,
     guardarItemsLlantasTecnico,
     enviarASiguienteFaseTecnicoLlantas,
+    rechazarItemTecnicoLlantas,
     getItemsCaracteristicas,
     parseLlantas,
 } from "services/mdmService";
@@ -220,6 +221,31 @@ const CampoInvalido = styled.div`
     border-radius: 6px;
 `;
 
+const CampoLabel = styled.label`
+    font-size: 12px;
+    font-weight: 500;
+    color: ${({ theme }) => theme?.colors?.textSecondary || "#6c757d"};
+`;
+
+const TextareaField = styled.textarea`
+    width: 100%;
+    min-height: 72px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    border: 1px solid ${({ theme }) => theme?.colors?.border || theme?.colors?.inputBorder || "#dee2e6"};
+    border-radius: 5px;
+    background: ${({ theme }) => theme?.colors?.inputBackground || theme?.colors?.backgroundCard || "#fff"};
+    color: ${({ theme }) => theme?.colors?.text || "#000"};
+    resize: vertical;
+    box-sizing: border-box;
+
+    &:focus {
+        border-color: ${({ theme }) => theme?.colors?.inputFocus || theme?.colors?.primary || "#3c3c3b"};
+        outline: none;
+    }
+`;
+
 const MensajeError = styled.div`
     font-size: 10px;
     line-height: 1.3;
@@ -255,6 +281,8 @@ const LlantasRevisionTecnica = () => {
     const [guardando, setGuardando] = useState(false);
     const [enviandoSiguienteFase, setEnviandoSiguienteFase] = useState(false);
     const [modalMotivoRechazo, setModalMotivoRechazo] = useState(null);
+    const [modalRechazar, setModalRechazar] = useState(null);
+    const [motivoRechazoInput, setMotivoRechazoInput] = useState("");
     const [cargandoItems, setCargandoItems] = useState(true);
 
     useEffect(() => {
@@ -489,6 +517,45 @@ const LlantasRevisionTecnica = () => {
         }
     };
 
+    // Rechaza el artículo del modal de rechazo: lo devuelve a Compras marcado como
+    // rechazado con el motivo ingresado. Un artículo rechazado deja de pertenecer a
+    // esta fase, así que se saca del listado local.
+    const confirmarRechazo = async () => {
+        if (!modalRechazar) return;
+        const motivo = motivoRechazoInput.trim();
+        if (!motivo) {
+            toast.error("El motivo de rechazo es requerido.");
+            return;
+        }
+
+        const id = modalRechazar.id;
+        try {
+            await rechazarItemTecnicoLlantas(id, motivo);
+            setItems(prev => prev.filter(it => it.id !== id));
+            setSelectedItemIds(prev => {
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+            });
+            setErroresGuardado(prev => {
+                const siguiente = { ...prev };
+                delete siguiente[id];
+                return siguiente;
+            });
+            setCamposInvalidos(prev => {
+                const siguiente = { ...prev };
+                delete siguiente[id];
+                return siguiente;
+            });
+            setModalRechazar(null);
+            setMotivoRechazoInput("");
+            toast.success("Artículo rechazado correctamente.");
+        } catch (err) {
+            console.error("Error al rechazar el artículo:", err);
+            toast.error(err?.message || "Error al rechazar el artículo.");
+        }
+    };
+
     const resolverValorSelect = (campo, catalogo) => {
         if (campo === null || campo === undefined || campo === "") return null;
         if (typeof campo === "object") return campo;
@@ -561,12 +628,35 @@ const LlantasRevisionTecnica = () => {
             case "eje":
                 return renderSelectCaracteristica(item, "eje", catalogoEjes, "Eje");
             case "motivoRechazo":
-                if (!item.rechazado) return null;
+                if (item.rechazado) {
+                    return (
+                        <ButtonUI
+                            text="Ver motivo de rechazo"
+                            variant="outlined"
+                            pcolor={theme?.colors?.error || "#dc3545"}
+                            width="100%"
+                            style={{
+                                fontSize: "11px",
+                                padding: "4px 6px",
+                                minWidth: "auto",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                            }}
+                            onClick={() => setModalMotivoRechazo(item.motivoRechazo)}
+                        />
+                    );
+                }
+                // Un artículo ya rechazado (desde cualquier fase posterior a Técnico) no
+                // puede volver a rechazarse: ese caso se maneja reenviándolo a la
+                // siguiente fase, que resuelve el rechazo existente.
                 return (
                     <ButtonUI
-                        text="Ver motivo de rechazo"
+                        text="Rechazar"
+                        iconLeft="FaBan"
                         variant="outlined"
                         pcolor={theme?.colors?.error || "#dc3545"}
+                        title="Rechazar artículo"
                         width="100%"
                         style={{
                             fontSize: "11px",
@@ -576,7 +666,10 @@ const LlantasRevisionTecnica = () => {
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
                         }}
-                        onClick={() => setModalMotivoRechazo(item.motivoRechazo)}
+                        onClick={() => {
+                            setMotivoRechazoInput("");
+                            setModalRechazar(item);
+                        }}
                     />
                 );
             default:
@@ -706,7 +799,50 @@ const LlantasRevisionTecnica = () => {
                             <strong>Fecha:</strong>{" "}
                             {modalMotivoRechazo.fecha ? new Date(modalMotivoRechazo.fecha).toLocaleString() : ""}
                         </TextUI>
-                        <TextUI size="13px"><strong>Motivo:</strong> {modalMotivoRechazo.motivo}</TextUI>
+                        <div>
+                            <TextUI size="13px"><strong>Motivo:</strong></TextUI>
+                            <div
+                                style={{
+                                    marginTop: "4px",
+                                    padding: "8px 10px",
+                                    borderRadius: "6px",
+                                    backgroundColor: COLOR_FILA_RECHAZADA,
+                                }}
+                            >
+                                <TextUI size="13px">{modalMotivoRechazo.motivo}</TextUI>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </ModalUI>
+
+            <ModalUI
+                isOpen={!!modalRechazar}
+                onClose={() => setModalRechazar(null)}
+                title="Rechazar Artículo"
+                showSaveButton={true}
+                onSave={confirmarRechazo}
+                saveText="Rechazar"
+                saveButtonColor={theme?.colors?.error}
+                cancelText="Cancelar"
+                maxWidth="420px"
+            >
+                {modalRechazar && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                            <CampoLabel theme={theme}>Descripción</CampoLabel>
+                            <TextUI size="13px">{modalRechazar.nombreSistema}</TextUI>
+                        </div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                            <CampoLabel theme={theme}>Motivo de rechazo</CampoLabel>
+                            <TextareaField
+                                theme={theme}
+                                rows={3}
+                                value={motivoRechazoInput}
+                                onChange={(e) => setMotivoRechazoInput(e.target.value)}
+                                placeholder="Describe el motivo del rechazo"
+                            />
+                        </div>
                     </div>
                 )}
             </ModalUI>

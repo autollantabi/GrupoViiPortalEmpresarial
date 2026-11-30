@@ -500,6 +500,27 @@ export const enviarASiguienteFaseTecnicoLlantas = async (items) => {
 };
 
 /**
+ * Rechaza un artículo desde la fase Técnico: lo devuelve a Compras marcado como
+ * rechazado, con el motivo ingresado.
+ * @param {number} id
+ * @param {string} motivo
+ * @returns {Promise<Object>}
+ */
+export const rechazarItemTecnicoLlantas = async (id, motivo) => {
+    try {
+        const response = await axiosInstanceNew.post("/mdm/items-llantas-tecnico/rechazar", { ID: id, MOTIVO: motivo });
+        return response.data?.data || null;
+    } catch (error) {
+        const data = error?.response?.data;
+        if (data) {
+            throw new Error(data.message || "Error al rechazar el artículo");
+        }
+        console.error("Error en rechazarItemTecnicoLlantas:", error);
+        throw error;
+    }
+};
+
+/**
  * Obtiene las características de los ítems (categorías, segmentos, aplicaciones, ejes).
  * @returns {Promise<Object>}
  */
