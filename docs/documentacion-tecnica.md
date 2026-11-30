@@ -220,3 +220,38 @@ Medido: Nombre 78,5 % (735 de 3.426), Identificación 99,5 % (16 de 3.015), índ
 
 Cambio posterior (26-nov): Identificación cuenta también los nombres repetidos dentro de una misma empresa; su universo es
 nombres en más de una empresa o con más de una identificación. Nombre no cambia.
+
+## Lubricantes: atributos nuevos (26-nov-2026)
+- UOM2 (`dit_uom2`): 1 unidad por caja en el empaque del nombre = EA; más de 1 = CAR; sin empaque en el nombre no se evalúa.
+- NLGI (`dit_grasas_grado_nlgi`): solo grasas GADUS (en los demás no existe ni cuenta), contra el número tras la viscosidad.
+  La base usa 0 tanto para «grado 0» como para «sin dato»: se toma como sin dato (pendiente de confirmar).
+- PALLET (`dit_unidades_por_pallet`) y PESO (`dit_unidadpeso`): informativos (`ATRIBUTOS_INFORMATIVOS`), sin regla: no suman ni restan.
+  Decisión del usuario: no especular. Pendiente: tabla de logística (pallet) y referencia de peso.
+- No incluidos: ACEA, JASO (esperan aplicabilidad del especialista), ISO/DIN, estrategia, PO, nombre extranjero, stock, observación.
+- Las corridas guardadas antes no traen estos datos: se ven tras «Actualizar datos».
+
+Lubricantes solo MAXXIMUNDO (26-nov, cambia la decisión anterior de incluir todas las empresas): filtro en `CalidadRepo`. Los lubricantes de AUTOLLANTA e IKONIX ya no se evalúan; IKONIX deja de aparecer en Calidad › Productos.
+
+## Calidad › Servicios (26-nov-2026)
+- Listado maestro de `core.dim_item` en vivo (caché `DOC_SERVICIOS_CACHE_MIN`, 10), sin LLANTAS, LLANTAS MOTO, LUBRICANTES, HERRAMIENTAS, REPUESTOS ni ACCESORIOS (ILUMINACION queda dentro).
+- Tipo y Categoría SUGERIDOS (no se guardan): matriz aprobada (`data/documentacion-tecnica/servicios.matriz.json`), luego `dit_grupo_original` (igual al grupo SAP), luego palabras del nombre; lo demás «Por revisar».
+- Código: `serviciosCalculo.ts`, `ServiciosCalidadService.ts`, `ServiciosCalidadRepo.ts`, ruta `/documentacion-tecnica/calidad-servicios`; pantalla `calidad/DocTecCalidadServicios.jsx`.
+- Recurso nuevo `documentaciontecnica.calidad.servicios` (lo hereda `documentaciontecnica.calidad`).
+- Se usa dim_item y no SAP: decisión del usuario. Los códigos de grupo de SAP difieren por empresa.
+
+Calidad › Servicios (27-nov): los activos fijos quedan fuera (no son servicios; `TIPOS_FUERA` en `serviciosCalculo.ts`). Listado: 1.797 artículos.
+
+Calidad › Servicios (27-nov): se quitó la columna «Grupo SAP» de la tabla y del CSV; las otras dicen «Tipo sugerido» y «Categoría sugerida».
+
+Calidad › Servicios (27-nov): columnas «Categoría sugerida» y luego «Tipo sugerido»; se quitó «Asignada por» (tabla y CSV). El filtro «Solo por revisar» se mantiene.
+
+Calidad › Servicios (27-nov): el resumen de arriba es la lista de categorías sugeridas (reemplaza las barras por tipo); clic en una filtra el detalle.
+
+Calidad › Servicios (27-nov): vuelve la columna «Grupo SAP», antes de «Categoría sugerida» (tabla y CSV).
+
+
+Calidad › Servicios (27-nov, origen SAP; reemplaza lo anterior sobre `dim_item`): el listado se lee de SAP (OITM y OITB, solo SELECT) con `repository/SAP/ServiciosSapRepo.ts` y los grupos por empresa de `data/documentacion-tecnica/servicios.grupos.json` (un grupo nuevo en SAP se agrega ahí). Código con prefijo AU_, ATX_, IK_, MA_, ST_; «Activo» = `validFor`; nombre del grupo en mayúsculas. Filtros: Empresa, Grupo SAP, Activo. Las sugerencias de categoría y tipo se mantienen. El usuario SAP del servidor necesita SELECT sobre OITM y OITB en las 5 empresas.
+
+Calidad › Servicios (27-nov): segunda fila de filtros «Categoría sugerida» y «Tipo sugerido». Las sugerencias se calculan en cada lectura de SAP; no se guardan.
+
+Completitud (30-nov): incluye LUBRICANTES (solo MAXXIMUNDO) con sus campos; sin línea de negocio elegida muestra el resumen por empresa. SAE, ISO VG, API y NLGI se piden solo si aplican. «Grupo» se llama «Línea de Negocio».

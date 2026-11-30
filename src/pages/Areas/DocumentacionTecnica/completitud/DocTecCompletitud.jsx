@@ -23,7 +23,7 @@ import { LoaderUI } from "components/UI/Components/LoaderUI";
 
 const FILTROS = [
   ["empresa", "Empresa"],
-  ["grupo", "Grupo"],
+  ["grupo", "Línea de Negocio"],
   ["fabricante", "Fabricante"],
 ];
 const SIN_FILTROS = { empresa: [], grupo: [], fabricante: [] };
@@ -349,7 +349,62 @@ const Estilos = styled.div`
     color: var(--suave);
   }
 
+  /* Resumen por empresa y línea */
+  .com-vg {
+    display: grid;
+    grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+    gap: 18px 28px;
+    align-items: start;
+  }
+  .com-vg h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--titulo);
+  }
+  .com-vg-tabla {
+    overflow-x: auto;
+  }
+  .com-vg-fila {
+    display: grid;
+    grid-template-columns: 8rem minmax(30px, 1fr) 3.8rem 4.4rem 5.4rem 3.4rem;
+    gap: 10px;
+    align-items: center;
+    min-width: 440px;
+    padding: 11px 10px;
+    border-bottom: 1px solid var(--borde);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .com-vg-fila > span:first-child {
+    text-align: left;
+  }
+  .com-vg-fila.cab {
+    border-bottom: 2px solid var(--marca);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--suave);
+  }
+  .com-vg-fila.total {
+    font-weight: 700;
+    border-bottom: 0;
+  }
+  .com-enlace {
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--acento-texto);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .com-na {
+    color: var(--suave);
+  }
+
   @media (max-width: 1000px) {
+    .com-vg {
+      grid-template-columns: 1fr;
+    }
     .com-heroes,
     .com-fila2 {
       grid-template-columns: 1fr;
@@ -559,13 +614,13 @@ function Resumen({ m, cfg, dim, setDim, ir }) {
       )}
 
       <section className="com-tarjeta">
-        <h2>Grupo × campo</h2>
-        <p className="com-nota">% de productos con el campo lleno. En gris: el campo no aplica al grupo.</p>
+        <h2>Línea de Negocio × campo</h2>
+        <p className="com-nota">% de productos con el campo lleno. En gris: el campo no aplica a esa línea.</p>
         <div className="tabla-caja">
           <table className="tabla com-matriz">
             <thead>
               <tr>
-                <th>Grupo</th>
+                <th>Línea de Negocio</th>
                 <th className="num">Productos</th>
                 {m.orden.map((c) => (
                   <th key={c} className="num">
@@ -600,6 +655,68 @@ function Resumen({ m, cfg, dim, setDim, ir }) {
   );
 }
 
+/* ----------------------------- resumen por empresa ----------------------------- */
+
+function PorEmpresa({ vg, onElegir }) {
+  const cifra = (empresa, linea, dato) =>
+    !dato.total ? (
+      <span className="com-na">N/A</span>
+    ) : (
+      <button
+        type="button"
+        className="com-enlace"
+        title={`Ver el detalle de ${linea} (${miles(dato.total)} productos)`}
+        onClick={() => onElegir(empresa, linea)}
+      >
+        {pct1(dato.pct)} %
+      </button>
+    );
+  const fila = (x, empresa) => (
+    <div className={`com-vg-fila${empresa ? "" : " total"}`} role="row" key={x.empresa}>
+      <span role="cell">
+        {empresa ? (
+          <button type="button" className="com-enlace" title={`Ver solo ${empresa}`} onClick={() => onElegir(empresa)}>
+            {empresa} ›
+          </button>
+        ) : (
+          x.empresa
+        )}
+      </span>
+      <span role="cell" className="com-pista">
+        <i className={`bg-${x.semaforo}`} style={{ width: ancho(x.pct) }} />
+      </span>
+      <span role="cell">{pct1(x.pct)} %</span>
+      <span role="cell">{cifra(empresa, "llantas", x.llantas)}</span>
+      <span role="cell">{cifra(empresa, "lubricantes", x.lubricantes)}</span>
+      <span role="cell">{miles(x.total)}</span>
+    </div>
+  );
+  return (
+    <section className="com-tarjeta com-vg" aria-labelledby="t-vg">
+      <div>
+        <h2 id="t-vg">Índice general</h2>
+        <span className={`com-hero-cifra sf-${vg.total.semaforo}`}>{pct1(vg.total.pct)} %</span>
+        <p className="com-hero-t">
+          {miles(vg.total.completos)} de {miles(vg.total.total)} productos tienen todos sus datos.
+        </p>
+        <p className="com-nota">Clic en una cifra para ver el detalle de esa empresa y línea.</p>
+      </div>
+      <div className="com-vg-tabla" role="table" aria-label="Completitud por empresa, de peor a mejor">
+        <div className="com-vg-fila cab" role="row">
+          <span role="columnheader">Empresa</span>
+          <span role="columnheader">Completos</span>
+          <span role="columnheader" />
+          <span role="columnheader">Llantas</span>
+          <span role="columnheader">Lubricantes</span>
+          <span role="columnheader">SKU</span>
+        </div>
+        {vg.filas.map((x) => fila(x, x.empresa))}
+        {vg.filas.length > 1 && fila(vg.total, "")}
+      </div>
+    </section>
+  );
+}
+
 /* ----------------------------- pestañas Corregir / Revisar ----------------------------- */
 
 function TablaProductos({ vista, cfg, estado, campo, alternarCampo, cajaRef, alDesplazar }) {
@@ -625,7 +742,7 @@ function TablaProductos({ vista, cfg, estado, campo, alternarCampo, cajaRef, alD
                 <tr>
                   <th>Empresa</th>
                   <th>Código</th>
-                  <th>Grupo</th>
+                  <th>Línea de Negocio</th>
                   <th>Nombre</th>
                   <th>Fabricante</th>
                   {revisar ? (
@@ -788,6 +905,23 @@ export const DocTecCompletitud = () => {
 
   const hayFiltros = Object.values(filtros).some((v) => v.length);
 
+  // Al cambiar de línea de negocio los campos son otros: se vuelve al resumen de esa línea
+  const linea = resumen?.linea ?? null;
+  useEffect(() => {
+    setVista("resumen");
+    setN("");
+    setCampo("");
+    setQ("");
+    setQAplicado("");
+  }, [linea]);
+
+  // Desde el resumen por empresa: sin línea filtra la empresa; con línea abre su detalle
+  const elegirEmpresa = (empresa, elegida) => {
+    const disponibles = resumen.opciones.grupo;
+    const grupo = elegida ? disponibles.filter((g) => (g === "LUBRICANTES") === (elegida === "lubricantes")) : [];
+    setFiltros((f) => ({ ...f, empresa: empresa ? [empresa] : f.empresa, grupo }));
+  };
+
   const actualizar = async () => {
     setActualizando(true);
     try {
@@ -820,7 +954,7 @@ export const DocTecCompletitud = () => {
       </RaizDoc>
     );
 
-  const { corte, config: cfg, m, opciones } = resumen;
+  const { corte, config: cfg, m, opciones, vista_general: general } = resumen;
   const lista = m.orden;
   const nombreRevisar = capitalize(cfg.valores_a_revisar.join(" / ") || "—");
   const tabs = [
@@ -862,7 +996,7 @@ export const DocTecCompletitud = () => {
             <ButtonUI text={descargando ? "Descargando…" : "Descargar CSV"} variant="outlined" onClick={descargar} disabled={descargando} />
           </div>
 
-          {(vista === "corregir" || vista === "revisar") && (
+          {!general && (vista === "corregir" || vista === "revisar") && (
             <div className="com-barra">
               <label className="campo-etq com-busca">
                 Buscar por código, nombre o fabricante
@@ -882,6 +1016,7 @@ export const DocTecCompletitud = () => {
           )}
         </form>
 
+        {!general && (
         <nav className="tabs-atributos" aria-label="Vistas de completitud">
           {tabs.map((t) => (
             <button
@@ -896,11 +1031,17 @@ export const DocTecCompletitud = () => {
             </button>
           ))}
         </nav>
+        )}
 
         {error && <p className="aviso">{error}</p>}
 
         {m.total === 0 ? (
           <p className="aviso">Ningún producto cumple los filtros. Prueba quitando alguno.</p>
+        ) : general ? (
+          <>
+            {filtros.grupo.length > 0 && <p className="aviso">Para ver el detalle elige líneas de una sola clase: llantas o lubricantes.</p>}
+            <PorEmpresa vg={general} onElegir={elegirEmpresa} />
+          </>
         ) : vista === "resumen" ? (
           <Resumen m={m} cfg={cfg} dim={dim} setDim={setDim} ir={ir} />
         ) : vista === "corregir" || vista === "revisar" ? (
@@ -931,7 +1072,7 @@ export const DocTecCompletitud = () => {
                       <th className="num">Repeticiones</th>
                       <th>Empresa</th>
                       <th>Código</th>
-                      <th>Grupo</th>
+                      <th>Línea de Negocio</th>
                       <th>Nombre</th>
                     </tr>
                   </thead>
