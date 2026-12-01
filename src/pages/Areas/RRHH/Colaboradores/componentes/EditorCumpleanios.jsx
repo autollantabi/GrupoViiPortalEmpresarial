@@ -42,14 +42,23 @@ import {
 const TIPOS = [
   { valor: "Saludo", etiqueta: "Tarjeta al colaborador" },
   { valor: "Mensual", etiqueta: "Afiche del mes" },
+  { valor: "MensualSiguiente", etiqueta: "Afiche del mes siguiente" },
   { valor: "Anticipado", etiqueta: "Aviso anticipado a RRHH" },
 ];
+
+/** Para mostrar el tipo en el historial sin que salga el valor crudo del backend. */
+const etiquetaTipo = (valor) => TIPOS.find((opcion) => opcion.valor === valor)?.etiqueta ?? valor;
 
 const EXPLICACION = {
   Saludo:
     "Le llega al colaborador el día de su cumpleaños, a su correo corporativo. Sale un " +
     "correo por persona.",
-  Mensual: "Le llega a Talento Humano una vez al mes, con todos los cumpleañeros.",
+  Mensual:
+    "El afiche con los cumpleañeros del MES EN CURSO. No se envía solo: es para revisarlo " +
+    "o mandarlo a mano si hace falta.",
+  MensualSiguiente:
+    "Le llega a Talento Humano 3 días antes de fin de mes y el último día, con todos los " +
+    "cumpleañeros del MES SIGUIENTE. Es el único afiche que sale automático.",
   Anticipado:
     "Le llega a Talento Humano unos días antes, para preparar el saludo. Es una tabla de " +
     "trabajo, no una tarjeta.",
@@ -169,7 +178,13 @@ export const EditorCumpleanios = () => {
 
         <Rejilla style={{ marginTop: 12 }}>
           <Campo>
-            <span>{tipo === "Mensual" ? "Mes (cualquier día de ese mes)" : "Día"}</span>
+            <span>
+              {tipo === "MensualSiguiente"
+                ? "Fecha (se previsualiza el MES SIGUIENTE a esta fecha)"
+                : tipo === "Mensual"
+                  ? "Fecha (se previsualiza el MES EN CURSO de esta fecha)"
+                  : "Día"}
+            </span>
             <InputUI type="date" value={fecha} onChange={setFecha} />
           </Campo>
 
@@ -439,7 +454,7 @@ export const EditorCumpleanios = () => {
                       <TextoTenue> · {renglon.disparadoPor}</TextoTenue>
                     </Td>
                     <Td data-etiqueta="Correo">
-                      {renglon.tipo}
+                      {etiquetaTipo(renglon.tipo)}
                       {renglon.tipo === "Anticipado" && (
                         <TextoTenue> · {renglon.diasAnticipacion} día(s)</TextoTenue>
                       )}

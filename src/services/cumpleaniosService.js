@@ -11,7 +11,7 @@ import { axiosInstanceNew } from "config/axiosConfig";
  * donde se desenvuelve { status, message, data }, y un error de red se vuelve un
  * Error con el `message` del backend, que está escrito para mostrarse tal cual.
  *
- * @typedef {"Anticipado"|"Mensual"|"Saludo"} TipoAvisoCumpleanios
+ * @typedef {"Anticipado"|"Mensual"|"MensualSiguiente"|"Saludo"} TipoAvisoCumpleanios
  *
  * @typedef {Object} Cumpleanero
  * @property {number} personaId
