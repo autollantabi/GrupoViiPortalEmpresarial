@@ -220,3 +220,60 @@ Medido: Nombre 78,5 % (735 de 3.426), Identificación 99,5 % (16 de 3.015), índ
 
 Cambio posterior (26-nov): Identificación cuenta también los nombres repetidos dentro de una misma empresa; su universo es
 nombres en más de una empresa o con más de una identificación. Nombre no cambia.
+
+## Lubricantes: atributos nuevos (26-nov-2026)
+- UOM2 (`dit_uom2`): 1 unidad por caja en el empaque del nombre = EA; más de 1 = CAR; sin empaque en el nombre no se evalúa.
+- NLGI (`dit_grasas_grado_nlgi`): solo grasas GADUS (en los demás no existe ni cuenta), contra el número tras la viscosidad.
+  La base usa 0 tanto para «grado 0» como para «sin dato»: se toma como sin dato (pendiente de confirmar).
+- PALLET (`dit_unidades_por_pallet`) y PESO (`dit_unidadpeso`): informativos (`ATRIBUTOS_INFORMATIVOS`), sin regla: no suman ni restan.
+  Decisión del usuario: no especular. Pendiente: tabla de logística (pallet) y referencia de peso.
+- No incluidos: ACEA, JASO (esperan aplicabilidad del especialista), ISO/DIN, estrategia, PO, nombre extranjero, stock, observación.
+- Las corridas guardadas antes no traen estos datos: se ven tras «Actualizar datos».
+
+Lubricantes solo MAXXIMUNDO (26-nov, cambia la decisión anterior de incluir todas las empresas): filtro en `CalidadRepo`. Los lubricantes de AUTOLLANTA e IKONIX ya no se evalúan; IKONIX deja de aparecer en Calidad › Productos.
+
+## Calidad › Servicios (26-nov-2026)
+- Listado maestro de `core.dim_item` en vivo (caché `DOC_SERVICIOS_CACHE_MIN`, 10), sin LLANTAS, LLANTAS MOTO, LUBRICANTES, HERRAMIENTAS, REPUESTOS ni ACCESORIOS (ILUMINACION queda dentro).
+- Tipo y Categoría SUGERIDOS (no se guardan): matriz aprobada (`data/documentacion-tecnica/servicios.matriz.json`), luego `dit_grupo_original` (igual al grupo SAP), luego palabras del nombre; lo demás «Por revisar».
+- Código: `serviciosCalculo.ts`, `ServiciosCalidadService.ts`, `ServiciosCalidadRepo.ts`, ruta `/documentacion-tecnica/calidad-servicios`; pantalla `calidad/DocTecCalidadServicios.jsx`.
+- Recurso nuevo `documentaciontecnica.calidad.servicios` (lo hereda `documentaciontecnica.calidad`).
+- Se usa dim_item y no SAP: decisión del usuario. Los códigos de grupo de SAP difieren por empresa.
+
+Calidad › Servicios (27-nov): los activos fijos quedan fuera (no son servicios; `TIPOS_FUERA` en `serviciosCalculo.ts`). Listado: 1.797 artículos.
+
+Calidad › Servicios (27-nov): se quitó la columna «Grupo SAP» de la tabla y del CSV; las otras dicen «Tipo sugerido» y «Categoría sugerida».
+
+Calidad › Servicios (27-nov): columnas «Categoría sugerida» y luego «Tipo sugerido»; se quitó «Asignada por» (tabla y CSV). El filtro «Solo por revisar» se mantiene.
+
+Calidad › Servicios (27-nov): el resumen de arriba es la lista de categorías sugeridas (reemplaza las barras por tipo); clic en una filtra el detalle.
+
+Calidad › Servicios (27-nov): vuelve la columna «Grupo SAP», antes de «Categoría sugerida» (tabla y CSV).
+
+
+Calidad › Servicios (27-nov, origen SAP; reemplaza lo anterior sobre `dim_item`): el listado se lee de SAP (OITM y OITB, solo SELECT) con `repository/SAP/ServiciosSapRepo.ts` y los grupos por empresa de `data/documentacion-tecnica/servicios.grupos.json` (un grupo nuevo en SAP se agrega ahí). Código con prefijo AU_, ATX_, IK_, MA_, ST_; «Activo» = `validFor`; nombre del grupo en mayúsculas. Filtros: Empresa, Grupo SAP, Activo. Las sugerencias de categoría y tipo se mantienen. El usuario SAP del servidor necesita SELECT sobre OITM y OITB en las 5 empresas.
+
+Calidad › Servicios (27-nov): segunda fila de filtros «Categoría sugerida» y «Tipo sugerido». Las sugerencias se calculan en cada lectura de SAP; no se guardan.
+
+Completitud (30-nov): incluye LUBRICANTES (solo MAXXIMUNDO) con sus campos; sin línea de negocio elegida muestra el resumen por empresa. SAE, ISO VG, API y NLGI se piden solo si aplican. «Grupo» se llama «Línea de Negocio».
+
+Completitud (1-dic): el número principal es un índice ponderado (datos llenos sobre exigidos; en llantas los campos críticos llevan `peso: 3`, ver `grupos_ponderados`). «Productos completos» queda como dato secundario. Lubricantes todavía sin pesos.
+
+Completitud (1-dic): lubricantes pide además Nombre extranjero, Unidades por pallet y Peso (0 = sin dato). ACEA, JASO e ISO/DIN son `informativo`: se muestran sin sumar al índice.
+
+Completitud (1-dic): «NINGUNO» y «- NINGÚN FABRICANTE -» cuentan como faltantes (ya no hay «clasificados como Ninguno»). Productos a corregir se ve como en Calidad: una columna por campo con punto de color y el % al final.
+
+Completitud (1-dic): la tabla de productos a corregir va debajo de «% de completitud por campo» (clic en un campo la filtra), como el detalle de Calidad.
+
+Completitud (1-dic): el detalle de cada línea usa el formato de Calidad (índice y lista de campos; detalle General con gráficos, o por campo con botones Falta / Con dato / No aplica / Todos). `/productos` acepta `estado` junto con `campo`.
+
+Completitud (1-dic): «Descargar esta vista (CSV)» baja los registros con sus valores de la base (una columna por campo) según filtros, campo, estado y búsqueda; del código de proveedor solo «(con dato)».
+
+Completitud (1-dic): el detalle tiene una pestaña por campo más General, como Calidad; en cada campo, filtro «Filtrar por estado» (Falta / Con dato / No aplica; vacío = todos) y gráfico por estado. `/productos` y `/exportar` aceptan varios `estado`.
+
+Completitud (1-dic): «Evolución semanal» bajo el resumen por empresa. «Actualizar datos» guarda una foto por semana en `core.historial_completitud` (script `sql/2026-12-01_01_crear_doctec_completitud.sql`; permisos SELECT, INSERT y DELETE). Sin la tabla, la pantalla avisa y lo demás funciona igual.
+
+Completitud (1-dic): la tabla del detalle muestra el valor real de la base (lo que falta va resaltado, «—» no aplica) en lugar de puntos de color.
+
+Completitud (1-dic): el buscador del detalle muestra coincidencias mientras se escribe, como en Calidad.
+
+Completitud (1-dic): la pestaña de un campo entra con el filtro «Falta», la tabla muestra solo esa columna y el gráfico por estado se puede pulsar. El CSV sigue con todas las columnas.

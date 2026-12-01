@@ -280,6 +280,11 @@ const Estilos = styled.div`
     font-size: 0.92rem;
     font-variant-numeric: tabular-nums;
   }
+  .attr.info .con-dato {
+    grid-column: 2 / -1;
+    justify-self: end;
+    color: var(--suave);
+  }
   .aparte-titulo {
     margin: 22px 0 4px;
     font-size: 0.85rem;
@@ -1442,6 +1447,21 @@ export const DocTecCalidad = () => {
                     </ul>
                   </>
                 )}
+                {res.informativos?.length > 0 && (
+                  <>
+                    <p className="aparte-titulo">Informativos (sin regla todavía: no suman ni restan)</p>
+                    <ul className="atributos">
+                      {res.informativos.map((a) => (
+                        <li key={a.clave}>
+                          <button type="button" className={`attr info${a.clave === atributo ? " activa" : ""}`} aria-current={a.clave === atributo ? "true" : undefined} onClick={() => elegirAtributo(a.clave)}>
+                            <span className="nom">{a.nombre}</span>
+                            <span className="con-dato">Con dato: {a.con_dato} de {a.total}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
             </section>
           )}
@@ -1477,6 +1497,10 @@ export const DocTecCalidad = () => {
                   pie={`${miles(tabla.total)} productos`}
                 />
               </div>
+            )}
+
+            {r.informativo && res.n > 0 && (
+              <p className="aviso">{r.nombre_atributo} es informativo: todavía no hay con qué comprobarlo, así que no suma ni resta.</p>
             )}
 
             {res.n === 0 ? (

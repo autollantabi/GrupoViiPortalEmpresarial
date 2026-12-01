@@ -3,6 +3,7 @@ import { DocTecDwhMapping } from "./dwh_mapping/DocTecDwhMapping";
 import { DocTecCaracterizacion } from "./caracterizacion/DocTecCaracterizacion";
 import { DocTecCalidad } from "./calidad/DocTecCalidad";
 import { DocTecCalidadSocios } from "./calidad/DocTecCalidadSocios";
+import { DocTecCalidadServicios } from "./calidad/DocTecCalidadServicios";
 import { DocTecCompletitud } from "./completitud/DocTecCompletitud";
 import { DocTecHorarios } from "./horarios/DocTecHorarios";
 import { DocTecLineas } from "./lineas/DocTecLineas";
@@ -59,6 +60,7 @@ export const rutasDocumentacionTecnica = [
   ...movida("Productos", DocTecCaracterizacion, `${RAIZ}.caracterizacion.productos`, `${RAIZ}.caracterizacion`),
   ...movida("Productos", DocTecCalidad, `${RAIZ}.calidad.productos`, `${RAIZ}.calidad`),
   { title: "Socios", component: DocTecCalidadSocios, recurso: `${RAIZ}.calidad.socios` },
+  { title: "Servicios", component: DocTecCalidadServicios, recurso: `${RAIZ}.calidad.servicios` },
   ...movida("Productos", DocTecCompletitud, `${RAIZ}.completitud.productos`, `${RAIZ}.completitud`),
 
   // Parametrización Mapping → Productos
