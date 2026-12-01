@@ -8,8 +8,9 @@ import React, { useEffect, useRef, useState } from "react";
  *   opciones   string[]
  *   seleccion  string[]
  *   onChange   (nuevaSeleccion: string[]) => void
+ *   marca      (opcion) => nodo opcional antes del texto (p. ej. un punto de color)
  */
-export function FiltroMultiple({ etiqueta, opciones, seleccion, onChange, pie = "" }) {
+export function FiltroMultiple({ etiqueta, opciones, seleccion, onChange, pie = "", marca }) {
   const [abierto, setAbierto] = useState(false);
   const [buscar, setBuscar] = useState("");
   const raiz = useRef(null);
@@ -83,6 +84,7 @@ export function FiltroMultiple({ etiqueta, opciones, seleccion, onChange, pie = 
               <li key={o}>
                 <label>
                   <input type="checkbox" checked={seleccion.includes(o)} onChange={() => alternar(o)} />
+                  {marca?.(o)}
                   <span>{o}</span>
                 </label>
               </li>

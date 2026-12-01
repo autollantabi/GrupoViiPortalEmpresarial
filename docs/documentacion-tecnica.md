@@ -255,3 +255,25 @@ Calidad › Servicios (27-nov, origen SAP; reemplaza lo anterior sobre `dim_item
 Calidad › Servicios (27-nov): segunda fila de filtros «Categoría sugerida» y «Tipo sugerido». Las sugerencias se calculan en cada lectura de SAP; no se guardan.
 
 Completitud (30-nov): incluye LUBRICANTES (solo MAXXIMUNDO) con sus campos; sin línea de negocio elegida muestra el resumen por empresa. SAE, ISO VG, API y NLGI se piden solo si aplican. «Grupo» se llama «Línea de Negocio».
+
+Completitud (1-dic): el número principal es un índice ponderado (datos llenos sobre exigidos; en llantas los campos críticos llevan `peso: 3`, ver `grupos_ponderados`). «Productos completos» queda como dato secundario. Lubricantes todavía sin pesos.
+
+Completitud (1-dic): lubricantes pide además Nombre extranjero, Unidades por pallet y Peso (0 = sin dato). ACEA, JASO e ISO/DIN son `informativo`: se muestran sin sumar al índice.
+
+Completitud (1-dic): «NINGUNO» y «- NINGÚN FABRICANTE -» cuentan como faltantes (ya no hay «clasificados como Ninguno»). Productos a corregir se ve como en Calidad: una columna por campo con punto de color y el % al final.
+
+Completitud (1-dic): la tabla de productos a corregir va debajo de «% de completitud por campo» (clic en un campo la filtra), como el detalle de Calidad.
+
+Completitud (1-dic): el detalle de cada línea usa el formato de Calidad (índice y lista de campos; detalle General con gráficos, o por campo con botones Falta / Con dato / No aplica / Todos). `/productos` acepta `estado` junto con `campo`.
+
+Completitud (1-dic): «Descargar esta vista (CSV)» baja los registros con sus valores de la base (una columna por campo) según filtros, campo, estado y búsqueda; del código de proveedor solo «(con dato)».
+
+Completitud (1-dic): el detalle tiene una pestaña por campo más General, como Calidad; en cada campo, filtro «Filtrar por estado» (Falta / Con dato / No aplica; vacío = todos) y gráfico por estado. `/productos` y `/exportar` aceptan varios `estado`.
+
+Completitud (1-dic): «Evolución semanal» bajo el resumen por empresa. «Actualizar datos» guarda una foto por semana en `core.historial_completitud` (script `sql/2026-12-01_01_crear_doctec_completitud.sql`; permisos SELECT, INSERT y DELETE). Sin la tabla, la pantalla avisa y lo demás funciona igual.
+
+Completitud (1-dic): la tabla del detalle muestra el valor real de la base (lo que falta va resaltado, «—» no aplica) en lugar de puntos de color.
+
+Completitud (1-dic): el buscador del detalle muestra coincidencias mientras se escribe, como en Calidad.
+
+Completitud (1-dic): la pestaña de un campo entra con el filtro «Falta», la tabla muestra solo esa columna y el gráfico por estado se puede pulsar. El CSV sigue con todas las columnas.

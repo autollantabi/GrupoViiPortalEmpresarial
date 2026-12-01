@@ -12,7 +12,9 @@ function parametros(filtros, extra = {}) {
   const p = new URLSearchParams();
   Object.entries(filtros).forEach(([nombre, valores]) => valores.forEach((v) => p.append(nombre, v)));
   Object.entries(extra).forEach(([k, v]) => {
-    if (v !== "" && v !== null && v !== undefined) p.append(k, v);
+    (Array.isArray(v) ? v : [v]).forEach((x) => {
+      if (x !== "" && x !== null && x !== undefined) p.append(k, x);
+    });
   });
   return p;
 }
@@ -30,8 +32,8 @@ export async function DocTec_ActualizarCompletitud() {
 }
 
 /** Productos a corregir o a revisar, de 100 en 100: { total, siguiente, filas[] }. */
-export async function DocTec_ObtenerCompletitudProductos(filtros, { vista, q, n, campo, pagina }) {
-  const res = await axiosInstanceNew.get(`${BASE}/productos`, { params: parametros(filtros, { vista, q, n, campo, pagina }) });
+export async function DocTec_ObtenerCompletitudProductos(filtros, { vista, q, n, campo, estado, pagina }) {
+  const res = await axiosInstanceNew.get(`${BASE}/productos`, { params: parametros(filtros, { vista, q, n, campo, estado, pagina }) });
   return res.data.data;
 }
 
@@ -44,18 +46,24 @@ export async function DocTec_ObtenerCompletitudDuplicados(filtros) {
  * Descarga el CSV de productos a corregir. Se pide con Axios (no con un enlace directo) para que
  * viaje la cabecera de sesión del portal.
  */
-export async function DocTec_DescargarCompletitudCsv(filtros) {
+export async function DocTec_DescargarCompletitudCsv(filtros, vista = {}) {
   const res = await axiosInstanceNew.get(`${BASE}/exportar`, {
-    params: parametros(filtros),
+    params: parametros(filtros, vista),
     responseType: "blob",
   });
   const url = URL.createObjectURL(res.data);
   const sello = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "").replace(/^(\d{8})(\d{4})$/, "$1_$2");
   const a = document.createElement("a");
   a.href = url;
-  a.download = `productos_a_corregir_${sello}.csv`;
+  a.download = `completitud_${sello}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/** Evolución semanal guardada en el DWH (no depende de los filtros). */
+export async function DocTec_ObtenerCompletitudEvolucion(ant, act) {
+  const res = await axiosInstanceNew.get(`${BASE}/evolucion`, { params: parametros({}, { ant, act }) });
+  return res.data.data;
 }

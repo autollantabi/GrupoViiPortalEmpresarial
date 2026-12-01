@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import {
   DocTec_ActualizarCompletitud,
   DocTec_DescargarCompletitudCsv,
-  DocTec_ObtenerCompletitudDuplicados,
+  DocTec_ObtenerCompletitudEvolucion,
   DocTec_ObtenerCompletitudProductos,
   DocTec_ObtenerCompletitudResumen,
 } from "./servicios";
@@ -13,7 +13,6 @@ import { estilosDatos } from "../comunes/estilosDatos";
 import { FiltroMultiple } from "../comunes/FiltroMultiple";
 import { SelectSimple } from "../comunes/SelectSimple";
 import { ButtonUI } from "components/UI/Components/ButtonUI";
-import { InputUI } from "components/UI/Components/InputUI";
 import { LoaderUI } from "components/UI/Components/LoaderUI";
 
 /* =====================================================================================
@@ -50,20 +49,20 @@ const Estilos = styled.div`
   min-height: 0;
   overflow-y: auto;
   padding: 24px 28px 48px;
+  container-type: inline-size;
 
   ${estilosDatos}
 
   /* ---------- Específico de Completitud ---------- */
-  .com-n {
-    display: inline-block;
-    margin-left: 4px;
-    padding: 0 7px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    background: var(--borde);
-    color: var(--texto);
-    text-transform: none;
-    letter-spacing: 0;
+  /* Rellenos con los mismos colores de Calidad (los textos conservan los tonos oscuros para que se lean) */
+  .bg-verde {
+    background: var(--e-correcto);
+  }
+  .bg-amarillo {
+    background: var(--e-sin-clasificar);
+  }
+  .bg-rojo {
+    background: var(--e-inconsistente);
   }
   .com-matriz td.sin {
     color: var(--suave);
@@ -233,6 +232,211 @@ const Estilos = styled.div`
     outline: 2px solid var(--acento);
     outline-offset: -2px;
   }
+  .com-campos li > div {
+    grid-template-columns: 9.5rem minmax(0, 1fr) 11rem;
+  }
+  .com-punto {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .com-punto.si {
+    background: var(--e-correcto);
+  }
+  .com-punto.no {
+    background: var(--e-inconsistente);
+  }
+  .com-punto.na {
+    background: var(--borde);
+  }
+  .com-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--suave);
+  }
+  .com-leyenda .com-punto {
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+  }
+  .com-productos .com-fab {
+    white-space: nowrap;
+  }
+  .com-productos .com-col {
+    text-align: center;
+    padding: 6px 4px;
+  }
+  .com-productos th.com-col {
+    white-space: normal;
+    min-width: 4.6rem;
+    font-size: 0.72rem;
+    vertical-align: bottom;
+  }
+  .com-productos th button {
+    padding: 3px 4px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .com-productos th button:hover {
+    background: var(--acento-fondo);
+  }
+  .com-productos th button.on {
+    background: var(--acento-boton);
+    color: var(--sobre-acento);
+  }
+  .com-barras li > button.activa {
+    background: var(--acento-fondo);
+    font-weight: 700;
+  }
+  .com-detalle {
+    scroll-margin-top: 12px;
+  }
+  .com-detalle > .com-tarjeta {
+    margin-bottom: 10px;
+  }
+  .com-detalle .com-barra {
+    margin-top: 10px;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .resumen { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 28px clamp(20px, 4vw, 56px); align-items: start; margin: 8px 0 40px; }
+  .resumen-general h2 { margin: 0; font-size: 1.05rem; color: var(--titulo); }
+  .resumen-general .cifra { color: var(--titulo); margin: 0.1em 0 0.25em; font: 700 clamp(2.8rem, 6vw, 3.6rem) / 1 var(--fuente-titulo); }
+  .resumen-general .cifra span { font-size: 1.2rem; font-weight: 600; color: var(--suave); margin-left: 6px; }
+  .resumen-general .expl { margin: 0 0 0.5em; max-width: 34ch; }
+  .resumen-general .fuente { margin: 0 0 16px; color: var(--suave); font-size: 0.88rem; }
+  .boton.activo { background: var(--acento-boton); color: var(--sobre-acento); }
+  .resumen-lista { max-width: 1100px; }
+  .atributos { list-style: none; margin: 0; padding: 0; }
+  .attr { display: grid; grid-template-columns: 11rem minmax(40px, 1fr) 4.8rem 4.4rem; gap: 14px; align-items: center; width: 100%; padding: 11px 10px; border: 0; border-bottom: 1px solid var(--borde); background: none; text-align: left; font: inherit; color: inherit; }
+  .attr.cab { padding: 0 10px 8px; border-bottom: 2px solid var(--marca); font-size: 0.8rem; font-weight: 700; color: var(--suave); }
+  button.attr { cursor: pointer; }
+  button.attr:hover, button.attr.activa { background: var(--acento-fondo); }
+  button.attr:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+  button.attr.activa .nom { font-weight: 700; }
+  .attr .pista { display: block; height: 8px; border-radius: 4px; background: var(--borde); overflow: hidden; }
+  .attr .pista i { display: block; height: 100%; border-radius: 4px; }
+  .attr .pct { text-align: right; font: 700 1.1rem var(--fuente-titulo); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .attr .rev { text-align: right; color: var(--suave); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+  .aparte-titulo { margin: 22px 0 4px; font-size: 0.85rem; font-weight: 700; color: var(--suave); }
+  .detalle h2 { margin: 0 0 14px; font-size: 1.35rem; color: var(--titulo); }
+  .detalle { margin-bottom: 28px; }
+  .detalle .tabs-atributos { overflow-y: hidden; }
+  .graficos { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 18px; }
+  .graficos figure { margin: 0; min-width: 0; }
+  .graficos figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 8px; font-weight: 700; font-size: 0.95rem; color: var(--titulo); }
+  .columnas { display: flex; align-items: flex-end; gap: 8px; height: 220px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+  button.col { cursor: pointer; border-radius: 6px; }
+  button.col:hover, button.col.activa { background: var(--acento-fondo); }
+  .col-zona { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+  .col-n { font-size: 0.78rem; color: var(--suave); }
+  .col-barra { width: 100%; max-width: 64px; min-height: 2px; border-radius: 3px 3px 0 0; }
+  .col-etq { font-size: 0.78rem; text-align: center; line-height: 1.15; min-height: 3.6em; }
+  .col-etq small { display: block; color: var(--suave); }
+  .apiladas { display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto; padding-right: 4px; }
+  .ap-fila { display: grid; flex: none; grid-template-columns: 8.2rem minmax(40px, 1fr) 11.5rem; gap: 10px; align-items: center; font-size: 0.85rem; }
+  .ap-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ap-val { color: var(--suave); white-space: nowrap; }
+  .ap-barra { display: flex; height: 18px; border-radius: 3px; overflow: hidden; background: var(--borde); }
+  .ap-barra i { display: block; height: 100%; }
+  .com-estados { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .com-estados button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border: 1px solid var(--borde); border-radius: 999px; background: var(--panel); font: 600 0.88rem var(--fuente); color: var(--texto); cursor: pointer; }
+  .com-estados button.on { border-color: var(--acento); background: var(--acento-fondo); color: var(--acento-texto); }
+  .com-estados button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  @container (max-width: 900px) {
+    .resumen, .graficos { grid-template-columns: 1fr; }
+  }
+  @container (max-width: 680px) {
+    .attr { grid-template-columns: 7rem minmax(30px, 1fr) 4.6rem; gap: 10px; }
+    .attr .rev { display: none; }
+    .ap-fila { grid-template-columns: 5.5rem minmax(40px, 1fr); }
+    .ap-val { grid-column: 2; }
+  }
+  .com-descarga {
+    display: flex;
+    justify-content: flex-end;
+    margin: 10px 0;
+  }
+  /* todas las pestañas a la vista, en varias filas si hace falta */
+  .detalle .tabs-atributos {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .com-filtro-estado {
+    max-width: 26rem;
+    margin: 0 0 18px;
+  }
+  .com-por-estado {
+    margin: 0 0 18px;
+  }
+  .com-por-estado figcaption {
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--titulo);
+  }
+  .bg-gris {
+    background: var(--borde);
+  }
+  .com-evolucion { margin-top: 36px; }
+  .com-evolucion h2 { margin: 0 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--marca); font-size: 1.35rem; color: var(--titulo); }
+  .com-evolucion h3 { margin: 26px 0 8px; font-size: 1rem; color: var(--titulo); }
+  .com-evo-cifras { display: flex; flex-wrap: wrap; gap: 20px 48px; margin-bottom: 16px; }
+  .com-evo-cifras > div { display: flex; flex-direction: column; }
+  .com-evo-cifras b { font: 700 2.4rem/1.05 var(--fuente-titulo); color: var(--titulo); }
+  .com-evo-cifras span { font-size: 0.85rem; color: var(--suave); }
+  .com-evolucion .tabs-atributos { overflow-y: hidden; margin-bottom: 10px; }
+  .com-evo-semanas { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 12px; }
+  .com-evolucion .sube { color: var(--ok); font-weight: 700; }
+  .com-evolucion .baja { color: var(--error); font-weight: 700; }
+  svg.com-linea { display: block; width: 100%; max-width: 760px; height: auto; }
+  svg.com-linea .guia { stroke: var(--borde); }
+  svg.com-linea .eje { fill: var(--suave); font: 12px var(--fuente); }
+  svg.com-linea .trazo { fill: none; stroke: var(--acento); stroke-width: 2.5; stroke-linejoin: round; }
+  svg.com-linea .punto { fill: var(--acento); stroke: var(--panel); stroke-width: 2; }
+  svg.com-linea .valor { fill: var(--texto); font: 700 12px var(--fuente); }
+  .com-falta {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--error-fondo);
+    color: var(--error);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .com-valor {
+    display: inline-block;
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .com-productos .com-na {
+    color: var(--suave);
+  }
+  .com-detalle .com-busca { flex: 1 1 18rem; }
+  .busca-caja { position: relative; }
+  .busca-caja input { width: 100%; font: inherit; color: var(--texto); background: var(--bg); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; }
+  .busca-caja input:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .sugerencias { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); max-height: 360px; overflow: auto; font-weight: 400; }
+  .sug { display: grid; grid-template-columns: minmax(7.5rem, auto) 1fr; gap: 2px 12px; padding: 8px 10px; border-radius: 6px; cursor: pointer; color: var(--texto); font-size: 0.9rem; }
+  .sug .sug-cod { font-family: var(--fuente-mono); font-size: 0.84rem; white-space: nowrap; }
+  .sug .sug-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sug .sug-emp { grid-column: 1 / -1; font-size: 0.76rem; color: var(--suave); }
+  .sug[aria-selected="true"], .sug:hover { background: var(--acento-fondo); }
+  .sug.todos { display: block; font-weight: 700; color: var(--acento-texto); border-bottom: 1px solid var(--borde); border-radius: 6px 6px 0 0; margin-bottom: 2px; }
+  .sug-vacio { padding: 10px; color: var(--suave); font-size: 0.9rem; }
   .com-et {
     font-size: 0.93rem;
   }
@@ -440,153 +644,65 @@ const Mensaje = ({ children }) => (
 
 /* ----------------------------- pestaña Resumen ----------------------------- */
 
-function Resumen({ m, cfg, dim, setDim, ir }) {
+function Resumen({ m, cfg, ir, campo, detalle, fuente }) {
+  const bloques = [null, ...new Set(m.campos.map((c) => c.bloque).filter(Boolean))];
   return (
     <>
-      <section className="com-heroes" aria-label="Indicadores principales">
-        <button type="button" className="com-hero" onClick={() => ir("corregir")}>
-          <span className="com-hero-q">¿Cuántos productos tienen todos sus datos?</span>
-          <span className={`com-hero-cifra sf-${m.semaforo_completos}`}>{pct1(m.pct_completos)} %</span>
-          <span className="com-hero-t">
-            {m.completos} de {m.total} productos están listos.
-          </span>
-          <span className="com-tira" role="img" aria-label={`${m.completos} listos, ${m.por_corregir} por corregir`}>
-            <i className="bg-verde" style={{ width: ancho(m.pct_completos) }} />
-          </span>
-        </button>
-        <button type="button" className="com-hero" onClick={() => ir("corregir")}>
-          <span className="com-hero-q">¿Cuántos hay que corregir?</span>
-          <span className="com-hero-cifra">{m.por_corregir}</span>
-          <span className="com-hero-t">
-            {pct1(m.pct_corregir)} % de los productos tiene al menos un campo vacío. Ver la lista →
-          </span>
-        </button>
-        <button
-          type="button"
-          className={`com-hero${m.peor ? "" : " sin-enlace"}`}
-          onClick={() => m.peor && ir("corregir", { campo: m.peor.campo })}
-        >
-          <span className="com-hero-q">¿Qué dato falta más?</span>
-          {m.peor ? (
-            <>
-              <span className="com-hero-cifra com-hero-texto">{m.peor.campo}</span>
-              <span className="com-hero-t">
-                Vacío en {m.peor.vacios} productos ({pct1(m.peor.pct_vacios)} %). Ver cuáles →
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="com-hero-cifra com-hero-texto">Ninguno</span>
-              <span className="com-hero-t">Todos los campos están llenos.</span>
-            </>
-          )}
-        </button>
+      <section className="resumen" aria-labelledby="t-resumen">
+        <div className="resumen-general">
+          <h2 id="t-resumen">Índice de completitud</h2>
+          <p className="cifra">
+            {pct1(m.indice)}
+            <span> %</span>
+          </p>
+          <p className="expl">
+            {miles(m.completos)} de {miles(m.total)} productos tienen todos sus datos.
+          </p>
+          <p className="fuente">{fuente}</p>
+          <button type="button" className={`boton secundario${campo ? "" : " activo"}`} aria-pressed={!campo} onClick={() => ir("corregir")}>
+            Ver detalle general
+          </button>
+        </div>
+
+        <div className="resumen-lista">
+          <div className="attr cab" aria-hidden="true">
+            <span>Campo</span>
+            <span>% lleno</span>
+            <span />
+            <span className="rev">Vacíos</span>
+          </div>
+          {bloques.map((bloque) => {
+            const campos = m.campos.filter((c) => (c.bloque ?? null) === bloque);
+            if (!campos.length) return null;
+            return (
+              <React.Fragment key={bloque ?? "general"}>
+                {bloque && <p className="aparte-titulo">{bloque}</p>}
+                <ul className="atributos" aria-label={bloque ?? "Campos, de menos a más completo"}>
+                  {campos.map((c) => (
+                    <li key={c.campo}>
+                      <button
+                        type="button"
+                        className={`attr${c.campo === campo ? " activa" : ""}`}
+                        aria-pressed={c.campo === campo}
+                        onClick={() => ir("corregir", { campo: c.campo })}
+                      >
+                        <span className="nom">{c.campo}</span>
+                        <span className="pista">
+                          <i className={`bg-${c.semaforo}`} style={{ width: ancho(c.pct) }} />
+                        </span>
+                        <span className="pct">{pct1(c.pct)} %</span>
+                        <span className="rev">{miles(c.vacios)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </React.Fragment>
+            );
+          })}
+        </div>
       </section>
 
-      <div className="com-fila2">
-        <section className="com-tarjeta">
-          <h2>¿Cuántos campos le faltan a cada producto?</h2>
-          <p className="com-nota">Clic en una fila para ver esos productos.</p>
-          <ul className="com-barras">
-            {m.distribucion.map((d) => {
-              const etiqueta = d.n === 0 ? "Ninguno (completos)" : d.n === 4 ? "4 o más" : String(d.n);
-              const color = d.n === 0 ? "bg-verde" : d.n === 1 ? "bg-amarillo" : "bg-rojo";
-              const contenido = (
-                <>
-                  <span className="com-et">{etiqueta}</span>
-                  <span className="com-pista">
-                    <i className={color} style={{ width: ancho(d.pct) }} />
-                  </span>
-                  <span className="com-val">{d.productos}</span>
-                </>
-              );
-              return (
-                <li key={d.n}>
-                  {d.n ? (
-                    <button type="button" onClick={() => ir("corregir", { n: String(d.n) })}>
-                      {contenido}
-                    </button>
-                  ) : (
-                    <div>{contenido}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section className="com-tarjeta">
-          <div className="com-cab">
-            <h2>¿Dónde están los productos por corregir?</h2>
-            <span className="com-seg">
-              {["Empresa", "Fabricante"].map((d) => (
-                <button key={d} type="button" className={dim === d ? "on" : ""} aria-current={dim === d} onClick={() => setDim(d)}>
-                  {d}
-                </button>
-              ))}
-            </span>
-          </div>
-          <p className="com-nota">Ordenado por más productos por corregir.</p>
-          <div className="tabla-caja alta">
-            <table className="tabla">
-              <thead>
-                <tr>
-                  <th>{dim}</th>
-                  <th className="num">Productos</th>
-                  <th className="num">Listos</th>
-                  <th className="num">Por corregir</th>
-                  <th className="num">% listos</th>
-                </tr>
-              </thead>
-              <tbody>
-                {m.ranking[dim].map((e) => (
-                  <tr key={e.nombre}>
-                    <td>{e.nombre}</td>
-                    <td className="num">{e.total}</td>
-                    <td className="num">{e.listos}</td>
-                    <td className="num">{e.corregir}</td>
-                    <td className="num">
-                      <span className={`sf-pill sf-${e.semaforo}`}>{pct1(e.pct)} %</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-
-      <section className="com-tarjeta">
-        <h2>% de completitud por campo</h2>
-        <p className="com-nota">
-          De peor a mejor. Clic en un campo para ver los productos que lo tienen vacío. Verde desde{" "}
-          {cfg.semaforo.verde.toFixed(2).replace(".", ",")}, amarillo desde {cfg.semaforo.amarillo.toFixed(2).replace(".", ",")}.
-        </p>
-        {[null, ...new Set(m.campos.map((c) => c.bloque).filter(Boolean))].map((bloque) => {
-          const campos = m.campos.filter((c) => (c.bloque ?? null) === bloque);
-          if (!campos.length) return null;
-          return (
-            <React.Fragment key={bloque ?? "general"}>
-              {bloque && <p className="com-bloque">{bloque}</p>}
-              <ul className="com-barras com-campos">
-                {campos.map((c) => (
-                  <li key={c.campo}>
-                    <button type="button" onClick={() => ir("corregir", { campo: c.campo })}>
-                      <span className="com-et">{c.campo}</span>
-                      <span className="com-pista">
-                        <i className={`bg-${c.semaforo}`} style={{ width: ancho(c.pct) }} />
-                      </span>
-                      <span className="com-val">
-                        <span className={`sf-pill sf-${c.semaforo}`}>{pct1(c.pct)} %</span> <small>{c.vacios} vacíos</small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </React.Fragment>
-          );
-        })}
-      </section>
+      {detalle}
 
       {m.revisar.length > 0 && (
         <section className="com-tarjeta">
@@ -612,46 +728,397 @@ function Resumen({ m, cfg, dim, setDim, ir }) {
           </ul>
         </section>
       )}
-
-      <section className="com-tarjeta">
-        <h2>Línea de Negocio × campo</h2>
-        <p className="com-nota">% de productos con el campo lleno. En gris: el campo no aplica a esa línea.</p>
-        <div className="tabla-caja">
-          <table className="tabla com-matriz">
-            <thead>
-              <tr>
-                <th>Línea de Negocio</th>
-                <th className="num">Productos</th>
-                {m.orden.map((c) => (
-                  <th key={c} className="num">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {m.matriz.map((g) => (
-                <tr key={g.grupo}>
-                  <td>{g.grupo}</td>
-                  <td className="num">{g.total}</td>
-                  {g.celdas.map((c, i) =>
-                    c.pct === null ? (
-                      <td key={i} className="num sin">
-                        —
-                      </td>
-                    ) : (
-                      <td key={i} className={`num sf-${c.semaforo}-celda`}>
-                        {pct0(c.pct)} %
-                      </td>
-                    )
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </>
+  );
+}
+
+/* ----------------------------- gráficos del detalle general ----------------------------- */
+
+const ETIQUETA_FALTAN = ["Completos", "Falta 1 campo", "Faltan 2", "Faltan 3", "Faltan 4 o más"];
+
+function GraficosGenerales({ m, n, setN }) {
+  const mayor = Math.max(1, ...m.distribucion.map((d) => d.productos));
+  return (
+    <div className="graficos">
+      <figure>
+        <figcaption>Productos por campos que les faltan</figcaption>
+        <div className="columnas">
+          {m.distribucion.map((d) => {
+            const contenido = (
+              <>
+                <span className="col-zona">
+                  <span className="col-n">{miles(d.productos)}</span>
+                  <span
+                    className={`col-barra bg-${d.n === 0 ? "verde" : d.n === 1 ? "amarillo" : "rojo"}`}
+                    style={{ height: `${((d.productos / mayor) * 85).toFixed(1)}%` }}
+                  />
+                </span>
+                <span className="col-etq">
+                  {ETIQUETA_FALTAN[d.n]}
+                  <small>{pct1(d.pct)} %</small>
+                </span>
+              </>
+            );
+            return d.n ? (
+              <button
+                type="button"
+                key={d.n}
+                className={`col${n === String(d.n) ? " activa" : ""}`}
+                aria-pressed={n === String(d.n)}
+                title="Ver estos productos en la tabla"
+                onClick={() => setN(n === String(d.n) ? "" : String(d.n))}
+              >
+                {contenido}
+              </button>
+            ) : (
+              <div key={d.n} className="col">
+                {contenido}
+              </div>
+            );
+          })}
+        </div>
+      </figure>
+      <figure>
+        <figcaption>
+          Listos y por corregir, por fabricante
+        </figcaption>
+        <div className="apiladas">
+          {m.ranking.Fabricante.map((e) => (
+            <div className="ap-fila" key={e.nombre} title={`${e.nombre}: ${miles(e.listos)} listos y ${miles(e.corregir)} por corregir`}>
+              <span className="ap-nom">{e.nombre}</span>
+              <span className="ap-barra">
+                <i className="bg-verde" style={{ width: ancho(e.pct) }} />
+                <i className="bg-rojo" style={{ width: ancho(1 - e.pct) }} />
+              </span>
+              <span className="ap-val">
+                {pct1(e.pct)} % · {miles(e.corregir)} por corregir
+              </span>
+            </div>
+          ))}
+        </div>
+      </figure>
+    </div>
+  );
+}
+
+/* ----------------------------- evolución semanal ----------------------------- */
+
+const coma = (v, dec = 1) => Number(v).toFixed(dec).replace(".", ",");
+const diaMes = (s) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
+const fechaLarga = (s) => `${diaMes(s)}/${s.slice(0, 4)}`;
+const claseCambio = (v) => (v ? (v > 0 ? "sube" : "baja") : "");
+const conSigno = (v) => (v === null || v === undefined ? "—" : `${v > 0 ? "+" : ""}${coma(v)}`);
+
+function LineaIndice({ puntos }) {
+  const valores = puntos.map((p) => p.indice).filter((v) => v !== null);
+  if (!valores.length) return null;
+  let lo = Math.min(...valores);
+  let hi = Math.max(...valores);
+  if (hi - lo < 1) {
+    lo -= 1;
+    hi += 1;
+  }
+  const margen = (hi - lo) * 0.15;
+  lo -= margen;
+  hi += margen;
+  const x = (i) => (puntos.length === 1 ? 390 : 60 + (i * 640) / (puntos.length - 1));
+  const y = (v) => 20 + ((hi - v) / (hi - lo)) * 190;
+  const linea = puntos.map((p, i) => (p.indice === null ? null : `${x(i).toFixed(1)},${y(p.indice).toFixed(1)}`)).filter(Boolean);
+  return (
+    <svg className="com-linea" viewBox="0 0 720 250" role="img" aria-label="Índice de completitud por semana">
+      {[0, 1, 2, 3, 4].map((k) => {
+        const v = lo + ((hi - lo) * k) / 4;
+        return (
+          <React.Fragment key={k}>
+            <line className="guia" x1="48" x2="710" y1={y(v)} y2={y(v)} />
+            <text className="eje" x="40" y={y(v) + 4} textAnchor="end">
+              {coma(v)}
+            </text>
+          </React.Fragment>
+        );
+      })}
+      {linea.length > 1 && <polyline className="trazo" points={linea.join(" ")} />}
+      {puntos.map((p, i) =>
+        p.indice === null ? null : (
+          <React.Fragment key={p.semana}>
+            <circle className="punto" cx={x(i)} cy={y(p.indice)} r="5">
+              <title>{`${fechaLarga(p.semana)}: ${coma(p.indice, 2)} %`}</title>
+            </circle>
+            <text className="valor" x={x(i)} y={y(p.indice) - 10} textAnchor="middle">
+              {coma(p.indice)}
+            </text>
+            <text className="eje" x={x(i)} y="242" textAnchor="middle">
+              {diaMes(p.semana)}
+            </text>
+          </React.Fragment>
+        )
+      )}
+    </svg>
+  );
+}
+
+function TablaSemanas({ titulo, filas, semanas }) {
+  return (
+    <div className="tabla-caja alta">
+      <table className="tabla">
+        <thead>
+          <tr>
+            <th>{titulo}</th>
+            {semanas.map((s) => (
+              <th key={s} className="num">
+                {diaMes(s)}
+              </th>
+            ))}
+            <th className="num">Cambio</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((r) => (
+            <tr key={r.nombre}>
+              <td>{r.nombre}</td>
+              {r.valores.map((v, i) => (
+                <td key={i} className="num">
+                  {v === null ? "—" : coma(v)}
+                </td>
+              ))}
+              <td className={`num ${claseCambio(r.variacion)}`}>{conSigno(r.variacion)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Evolucion({ evo, setAnt, setAct }) {
+  const [lineaCampos, setLineaCampos] = useState("Llantas"); // pestaña de «Porcentaje lleno por campo»
+  // cada fila llega como «Línea · campo»
+  const camposDe = (nombre) =>
+    (evo?.por_campo ?? [])
+      .filter((r) => r.nombre.startsWith(nombre + " · "))
+      .map((r) => ({ ...r, nombre: r.nombre.slice(nombre.length + 3) }));
+  let contenido;
+  if (!evo) contenido = <LoaderUI text="Cargando evolución…" height="120px" />;
+  else if (evo.sin_historial) contenido = <p className="aviso">Todavía no se puede guardar el historial de Completitud. Avisa a TI.</p>;
+  else if (!evo.hay_datos)
+    contenido = (
+      <p className="aviso">Aún no hay semanas registradas. Al pulsar «Actualizar datos» se guarda la de esta semana; la línea aparece desde la segunda.</p>
+    );
+  else
+    contenido = (
+      <>
+        <div className="com-evo-cifras">
+          <div>
+            <b>{coma(evo.ultima.indice)} %</b>
+            <span>índice de la última semana ({fechaLarga(evo.ultima.semana)})</span>
+          </div>
+          <div>
+            <b className={claseCambio(evo.variacion)}>{conSigno(evo.variacion)}</b>
+            <span>cambio frente a la semana anterior</span>
+          </div>
+          <div>
+            <b>{evo.puntos.length}</b>
+            <span>semana{evo.puntos.length === 1 ? "" : "s"} registrada{evo.puntos.length === 1 ? "" : "s"}</span>
+          </div>
+        </div>
+        <LineaIndice puntos={evo.puntos} />
+        {evo.puntos.length < 2 && <p className="com-nota">Hay una sola semana registrada. Desde la segunda se verán la línea y los cambios.</p>}
+        <h3>Índice por empresa</h3>
+        <TablaSemanas titulo="Empresa" filas={evo.por_empresa} semanas={evo.semanas} />
+        <h3>Porcentaje lleno por campo</h3>
+        <nav className="tabs-atributos" aria-label="Línea de negocio">
+          {["Llantas", "Lubricantes"].map((nombre) => (
+            <button
+              type="button"
+              key={nombre}
+              className={`tab${nombre === lineaCampos ? " activa" : ""}`}
+              aria-current={nombre === lineaCampos ? "page" : undefined}
+              onClick={() => setLineaCampos(nombre)}
+            >
+              {nombre}
+            </button>
+          ))}
+        </nav>
+        <TablaSemanas key={lineaCampos} titulo="Campo" filas={camposDe(lineaCampos)} semanas={evo.semanas} />
+        {evo.opciones.length >= 2 && (
+          <>
+            <h3>Productos que cambiaron entre dos semanas</h3>
+            <div className="com-evo-semanas">
+              <label className="campo-etq">
+                Semana anterior
+                <SelectSimple value={evo.ant} onChange={setAnt} opciones={evo.opciones} ariaLabel="Semana anterior" />
+              </label>
+              <label className="campo-etq">
+                Semana actual
+                <SelectSimple value={evo.act} onChange={setAct} opciones={evo.opciones} ariaLabel="Semana actual" />
+              </label>
+            </div>
+            {evo.cambios ? (
+              <>
+                <p className="cuenta">
+                  {evo.cambios.mejoran} mejoraron · {evo.cambios.empeoran} empeoraron · {evo.cambios.nuevos} nuevos
+                </p>
+                <div className="tabla-caja alta">
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th>Empresa</th>
+                        <th>Código</th>
+                        <th className="num">Antes</th>
+                        <th className="num">Ahora</th>
+                        <th className="num">Diferencia</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {evo.cambios.filas.map((r) => (
+                        <tr key={`${r.empresa}|${r.codigo}`}>
+                          <td>{r.empresa}</td>
+                          <td className="cod">{r.codigo}</td>
+                          <td className="num">{r.antes === null ? "—" : coma(r.antes)}</td>
+                          <td className="num">{coma(r.ahora)}</td>
+                          <td className={`num ${claseCambio(r.diferencia)}`}>{conSigno(r.diferencia)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {evo.cambios.total > 200 && <p className="cuenta">Se muestran los primeros 200 de {evo.cambios.total}.</p>}
+              </>
+            ) : (
+              <p className="cuenta">Sin cambios entre esas semanas.</p>
+            )}
+          </>
+        )}
+      </>
+    );
+  return (
+    <section className="com-evolucion" aria-labelledby="t-evo">
+      <h2 id="t-evo">Evolución semanal</h2>
+      {contenido}
+    </section>
+  );
+}
+
+/* ----------------------------- buscador con sugerencias ----------------------------- */
+
+/** Buscador por código, nombre o fabricante; mientras se escribe muestra las coincidencias de lo que se está viendo. */
+function BuscadorProducto({ filtros, vista, texto, onTexto, onAplicar }) {
+  const [sugerencias, setSugerencias] = useState(null);
+  const [activo, setActivo] = useState(-1);
+  const [enfocado, setEnfocado] = useState(false);
+  const peticion = useRef(0);
+  const elegido = useRef(""); // lo ya elegido no vuelve a abrir la lista
+  const claveVista = JSON.stringify(vista);
+
+  useEffect(() => {
+    const buscado = texto.trim();
+    if (!enfocado || buscado.length < 2 || buscado === elegido.current) {
+      peticion.current += 1;
+      setSugerencias(null);
+      return undefined;
+    }
+    const mia = ++peticion.current;
+    const espera = setTimeout(() => {
+      DocTec_ObtenerCompletitudProductos(filtros, { vista: "corregir", ...JSON.parse(claveVista), q: buscado, pagina: 1 })
+        .then((d) => {
+          if (mia !== peticion.current) return;
+          setSugerencias({ items: d.filas.slice(0, 8), total: d.total, texto: buscado });
+          setActivo(-1);
+        })
+        .catch(() => mia === peticion.current && setSugerencias(null));
+    }, 180);
+    return () => clearTimeout(espera);
+  }, [texto, enfocado, filtros, claveVista]);
+
+  const opciones = sugerencias?.items ?? [];
+  const total = opciones.length + 1; // la primera opción es «Ver los N productos con…»
+  const elegir = (valor) => {
+    elegido.current = valor.trim();
+    setSugerencias(null);
+    onTexto(valor);
+    onAplicar(valor);
+  };
+  const teclado = (e) => {
+    if (e.key === "Enter" && !(sugerencias && activo >= 0)) {
+      e.preventDefault();
+      elegir(texto.trim());
+      return;
+    }
+    if (!sugerencias) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActivo((a) => (a + 1) % total);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActivo((a) => (a - 1 + total) % total);
+    } else if (e.key === "Escape") {
+      setSugerencias(null);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      elegir(activo === 0 ? texto.trim() : opciones[activo - 1].codigo);
+    }
+  };
+  const alElegir = (valor) => (e) => {
+    e.preventDefault();
+    elegir(valor);
+  };
+
+  return (
+    <div className="com-busca">
+      <label className="campo-etq" htmlFor="q-completitud">
+        Buscar por código, nombre o fabricante (escribe para ver coincidencias)
+      </label>
+      <div className="busca-caja">
+        <input
+          id="q-completitud"
+          type="search"
+          value={texto}
+          placeholder="Escribe un código o un nombre"
+          autoComplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={!!sugerencias}
+          onChange={(e) => {
+            onTexto(e.target.value);
+            if (e.target.value === "") onAplicar("");
+          }}
+          onFocus={() => setEnfocado(true)}
+          onBlur={() => setTimeout(() => setEnfocado(false), 120)}
+          onKeyDown={teclado}
+        />
+        {sugerencias && (
+          <ul className="sugerencias" role="listbox">
+            {!opciones.length ? (
+              <li className="sug-vacio">Ningún producto coincide con «{sugerencias.texto}» con los filtros actuales.</li>
+            ) : (
+              <>
+                <li className="sug todos" role="option" aria-selected={activo === 0} onMouseDown={alElegir(sugerencias.texto)}>
+                  Ver los {miles(sugerencias.total)} producto{sugerencias.total === 1 ? "" : "s"} con «{sugerencias.texto}»
+                </li>
+                {opciones.map((it, i) => (
+                  <li
+                    key={`${it.empresa}|${it.codigo}`}
+                    className="sug"
+                    role="option"
+                    aria-selected={activo === i + 1}
+                    onMouseDown={alElegir(it.codigo)}
+                  >
+                    <span className="sug-cod">{it.codigo}</span>
+                    <span className="sug-nom">{it.nombre}</span>
+                    <span className="sug-emp">{it.empresa}</span>
+                  </li>
+                ))}
+                {sugerencias.total > opciones.length && (
+                  <li className="sug-vacio">
+                    Se muestran {opciones.length} de {miles(sugerencias.total)}. Sigue escribiendo para acotar.
+                  </li>
+                )}
+              </>
+            )}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -668,7 +1135,7 @@ function PorEmpresa({ vg, onElegir }) {
         title={`Ver el detalle de ${linea} (${miles(dato.total)} productos)`}
         onClick={() => onElegir(empresa, linea)}
       >
-        {pct1(dato.pct)} %
+        {pct1(dato.indice)} %
       </button>
     );
   const fila = (x, empresa) => (
@@ -683,9 +1150,9 @@ function PorEmpresa({ vg, onElegir }) {
         )}
       </span>
       <span role="cell" className="com-pista">
-        <i className={`bg-${x.semaforo}`} style={{ width: ancho(x.pct) }} />
+        <i className={`bg-${x.semaforo_indice}`} style={{ width: ancho(x.indice) }} />
       </span>
-      <span role="cell">{pct1(x.pct)} %</span>
+      <span role="cell">{pct1(x.indice)} %</span>
       <span role="cell">{cifra(empresa, "llantas", x.llantas)}</span>
       <span role="cell">{cifra(empresa, "lubricantes", x.lubricantes)}</span>
       <span role="cell">{miles(x.total)}</span>
@@ -695,16 +1162,18 @@ function PorEmpresa({ vg, onElegir }) {
     <section className="com-tarjeta com-vg" aria-labelledby="t-vg">
       <div>
         <h2 id="t-vg">Índice general</h2>
-        <span className={`com-hero-cifra sf-${vg.total.semaforo}`}>{pct1(vg.total.pct)} %</span>
+        <span className="com-hero-cifra">{pct1(vg.total.indice)} %</span>
         <p className="com-hero-t">
           {miles(vg.total.completos)} de {miles(vg.total.total)} productos tienen todos sus datos.
         </p>
-        <p className="com-nota">Clic en una cifra para ver el detalle de esa empresa y línea.</p>
+        <p className="com-nota">
+          Clic en una cifra para ver el detalle de esa empresa y línea.
+        </p>
       </div>
-      <div className="com-vg-tabla" role="table" aria-label="Completitud por empresa, de peor a mejor">
+      <div className="com-vg-tabla" role="table" aria-label="Índice de completitud por empresa, de peor a mejor">
         <div className="com-vg-fila cab" role="row">
           <span role="columnheader">Empresa</span>
-          <span role="columnheader">Completos</span>
+          <span role="columnheader">Índice</span>
           <span role="columnheader" />
           <span role="columnheader">Llantas</span>
           <span role="columnheader">Lubricantes</span>
@@ -719,11 +1188,25 @@ function PorEmpresa({ vg, onElegir }) {
 
 /* ----------------------------- pestañas Corregir / Revisar ----------------------------- */
 
-function TablaProductos({ vista, cfg, estado, campo, alternarCampo, cajaRef, alDesplazar }) {
+/** Campos que ya tienen su columna (o son iguales para toda la tabla): no se repiten como punto. */
+const EN_COLUMNA_FIJA = ["Nombre", "Fabricante", "Línea de Negocio"];
+
+/** Opciones del filtro de estado de un campo, con el nombre que usa la API y su color. */
+const CLAVE_ESTADO = { Falta: "falta", "Con dato": "con", "No aplica": "na" };
+const PUNTO_ESTADO = { Falta: "no", "Con dato": "si", "No aplica": "na" };
+
+/** El valor de la base tal como se lee; a los decimales solo se les quitan los ceros de relleno (6.000000 → 6). */
+const valorLegible = (v) => (/^-?\d+\.\d+$/.test(v || "") ? String(Number(v)) : v);
+
+/** Estado de un campo en un producto: lleno, falta o no aplica (el producto no lo lleva). */
+const estadoDe = (valor) =>
+  valor === undefined ? ["na", "No aplica"] : valor ? ["si", "Con dato"] : ["no", "Falta"];
+
+function TablaProductos({ vista, cfg, estado, campo, alternarCampo, cajaRef, alDesplazar, columnas, avisoVacio }) {
   const { total, siguiente, cargando } = estado;
   const revisar = vista === "revisar";
   // Al cambiar de pestaña, por un instante quedan filas de la vista anterior (otra forma de datos): se descartan.
-  const filas = estado.filas.filter((x) => (revisar ? x.campos : x.faltan));
+  const filas = estado.filas.filter((x) => (revisar ? !x.faltan : x.faltan));
   const nombreRevisar = capfirst(cfg.valores_a_revisar.join(" / "));
   return (
     <section className="com-tarjeta">
@@ -733,7 +1216,7 @@ function TablaProductos({ vista, cfg, estado, campo, alternarCampo, cajaRef, alD
         </p>
       </div>
       {!filas.length && !cargando ? (
-        <p className="aviso">No hay productos con estos filtros.</p>
+        <p className="aviso">{avisoVacio ?? "No hay productos con estos filtros."}</p>
       ) : (
         <>
           <div className="tabla-caja com-continua" ref={cajaRef} onScroll={alDesplazar}>
@@ -742,16 +1225,25 @@ function TablaProductos({ vista, cfg, estado, campo, alternarCampo, cajaRef, alD
                 <tr>
                   <th>Empresa</th>
                   <th>Código</th>
-                  <th>Línea de Negocio</th>
                   <th>Nombre</th>
                   <th>Fabricante</th>
                   {revisar ? (
                     <th>Campos con {nombreRevisar}</th>
                   ) : (
                     <>
-                      <th>
-                        Campos faltantes <small className="com-ayuda">(clic en uno para filtrar)</small>
-                      </th>
+                      {columnas.map((c) => (
+                        <th key={c} className="com-col">
+                          <button
+                            type="button"
+                            className={c === campo ? "on" : ""}
+                            aria-pressed={c === campo}
+                            title={c === campo ? "Volver al detalle general" : `Abrir el detalle de «${c}»`}
+                            onClick={() => alternarCampo(c)}
+                          >
+                            {c}
+                          </button>
+                        </th>
+                      ))}
                       <th className="num">% completitud</th>
                     </>
                   )}
@@ -762,29 +1254,36 @@ function TablaProductos({ vista, cfg, estado, campo, alternarCampo, cajaRef, alD
                   <tr key={`${x.empresa}|${x.codigo}`}>
                     <td>{x.empresa}</td>
                     <td className="cod">{x.codigo}</td>
-                    <td>{x.grupo}</td>
                     <td className="nom">{x.nombre}</td>
-                    <td>{x.fabricante || "—"}</td>
-                    <td className="com-chips">
-                      {(revisar ? x.campos : x.faltan).map((c) => (
-                        <button
-                          type="button"
-                          key={c}
-                          className={`chip${revisar ? " aviso-chip" : ""}${c === campo ? " on" : ""}`}
-                          title={c === campo ? "Quitar este filtro" : `Ver solo los que tienen «${c}» ${revisar ? "" : "vacío"}`}
-                          onClick={() => alternarCampo(c)}
-                        >
-                          {c}
-                        </button>
-                      ))}
+                    <td className="com-fab">
+                      {x.campos?.Fabricante === 0 ? <span className="com-falta">{x.fabricante || "vacío"}</span> : x.fabricante || "—"}
                     </td>
-                    {!revisar && (
-                      <td className="num com-pct">
-                        <span className={`sf-pill sf-${x.semaforo}`}>{pct0(x.pct)} %</span>
-                        <span className="com-mini">
-                          <i className={`bg-${x.semaforo}`} style={{ width: `${(x.pct * 100).toFixed(1)}%` }} />
-                        </span>
-                      </td>
+                    {revisar ? (
+                      <td>{x.campos.join(", ")}</td>
+                    ) : (
+                      <>
+                        {columnas.map((c) => {
+                          const [clase, texto] = estadoDe(x.campos?.[c]);
+                          const valor = valorLegible(x.valores?.[c]);
+                          return (
+                            <td key={c} className="com-col" title={`${c}: ${texto}${valor ? ` · ${valor}` : ""}`}>
+                              {clase === "na" ? (
+                                <span className="com-na">—</span>
+                              ) : clase === "no" ? (
+                                <span className="com-falta">{valor || "vacío"}</span>
+                              ) : (
+                                <span className="com-valor">{valor === "(con dato)" ? "con dato" : valor}</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="num com-pct">
+                          <span className={`sf-pill sf-${x.semaforo}`}>{pct0(x.pct)} %</span>
+                          <span className="com-mini">
+                            <i className={`bg-${x.semaforo}`} style={{ width: `${(x.pct * 100).toFixed(1)}%` }} />
+                          </span>
+                        </td>
+                      </>
                     )}
                   </tr>
                 ))}
@@ -810,21 +1309,25 @@ export const DocTecCompletitud = () => {
   const [filtros, setFiltros] = useState(SIN_FILTROS);
   const [aplicados, setAplicados] = useState(SIN_FILTROS); // los filtros con un pequeño retraso, para no pedir en cada clic
   const [vista, setVista] = useState("resumen");
-  const [dim, setDim] = useState("Empresa");
   const [q, setQ] = useState("");
   const [qAplicado, setQAplicado] = useState("");
   const [n, setN] = useState("");
   const [campo, setCampo] = useState("");
+  const [estados, setEstados] = useState([]); // filtro del detalle de un campo (vacío = todos)
 
   const [resumen, setResumen] = useState(null);
   const [error, setError] = useState(null);
   const [productos, setProductos] = useState({ filas: [], total: 0, siguiente: null, cargando: false });
-  const [duplicados, setDuplicados] = useState(null);
   const [descargando, setDescargando] = useState(false);
   const [actualizando, setActualizando] = useState(false);
   const [version, setVersion] = useState(0); // sube al pulsar «Actualizar datos» para volver a pedir todo
 
+  const [evo, setEvo] = useState(null);
+  const [ant, setAnt] = useState("");
+  const [act, setAct] = useState("");
+
   const cajaRef = useRef(null);
+  const detalleRef = useRef(null);
   const peticion = useRef(0);
   const cargandoMas = useRef(false);
 
@@ -844,37 +1347,42 @@ export const DocTecCompletitud = () => {
     };
   }, [aplicados, version]);
 
-  // Tabla continua: primer lote
+  // Evolución semanal (no depende de los filtros)
   useEffect(() => {
-    if (vista !== "corregir" && vista !== "revisar") return undefined;
-    const mia = ++peticion.current;
-    cargandoMas.current = false;
-    setProductos({ filas: [], total: 0, siguiente: null, cargando: true });
-    DocTec_ObtenerCompletitudProductos(aplicados, { vista, q: qAplicado, n: vista === "corregir" ? n : "", campo, pagina: 1 })
-      .then((d) => mia === peticion.current && setProductos({ filas: d.filas, total: d.total, siguiente: d.siguiente, cargando: false }))
-      .catch(() => mia === peticion.current && (setProductos((p) => ({ ...p, cargando: false })), setError("No se pudieron cargar los productos.")));
-    return undefined;
-  }, [vista, aplicados, qAplicado, n, campo, version]);
-
-  // Códigos repetidos
-  useEffect(() => {
-    if (vista !== "duplicados") return undefined;
     let vivo = true;
-    setDuplicados(null);
-    DocTec_ObtenerCompletitudDuplicados(aplicados)
-      .then((d) => vivo && setDuplicados(d))
-      .catch(() => vivo && setError("No se pudieron cargar los códigos repetidos."));
+    DocTec_ObtenerCompletitudEvolucion(ant, act)
+      .then((d) => vivo && setEvo(d))
+      .catch(() => vivo && setEvo({ hay_datos: false, sin_historial: true }));
     return () => {
       vivo = false;
     };
-  }, [vista, aplicados, version]);
+  }, [ant, act, version]);
+
+  const linea = resumen?.linea ?? null;
+  const conDetalle = vista === "resumen" && !!linea;
+  // general: productos a corregir; con un campo elegido: sus productos según el estado
+  const nPedido = campo ? "" : n;
+  const claveEstados = campo ? estados.map((e) => CLAVE_ESTADO[e]).join(",") : "";
+  const estadoPedido = claveEstados ? claveEstados.split(",") : [];
+
+  // Tabla continua: primer lote
+  useEffect(() => {
+    if (!conDetalle) return undefined;
+    const mia = ++peticion.current;
+    cargandoMas.current = false;
+    setProductos({ filas: [], total: 0, siguiente: null, cargando: true });
+    DocTec_ObtenerCompletitudProductos(aplicados, { vista: "corregir", q: qAplicado, n: nPedido, campo, estado: estadoPedido, pagina: 1 })
+      .then((d) => mia === peticion.current && setProductos({ filas: d.filas, total: d.total, siguiente: d.siguiente, cargando: false }))
+      .catch(() => mia === peticion.current && (setProductos((p) => ({ ...p, cargando: false })), setError("No se pudieron cargar los productos.")));
+    return undefined;
+  }, [conDetalle, aplicados, qAplicado, nPedido, campo, claveEstados, version]);
 
   // Siguiente lote cuando se llega al final de la tabla
   const cargarMas = useCallback(() => {
     if (!productos.siguiente || cargandoMas.current) return;
     cargandoMas.current = true;
     const mia = peticion.current;
-    DocTec_ObtenerCompletitudProductos(aplicados, { vista, q: qAplicado, n: vista === "corregir" ? n : "", campo, pagina: productos.siguiente })
+    DocTec_ObtenerCompletitudProductos(aplicados, { vista: "corregir", q: qAplicado, n: nPedido, campo, estado: estadoPedido, pagina: productos.siguiente })
       .then((d) => {
         if (mia !== peticion.current) return;
         setProductos((p) => ({ filas: [...p.filas, ...d.filas], total: d.total, siguiente: d.siguiente, cargando: false }));
@@ -883,7 +1391,7 @@ export const DocTecCompletitud = () => {
       .finally(() => {
         cargandoMas.current = false;
       });
-  }, [productos.siguiente, aplicados, vista, qAplicado, n, campo]);
+  }, [productos.siguiente, aplicados, qAplicado, nPedido, campo, claveEstados]);
 
   const alDesplazar = useCallback(() => {
     const c = cajaRef.current;
@@ -895,18 +1403,21 @@ export const DocTecCompletitud = () => {
     alDesplazar();
   }, [productos.filas.length, alDesplazar]);
 
+  // «corregir» ya no es una pestaña: es el detalle que está debajo de los campos
   const ir = (nuevaVista, extra = {}) => {
-    setVista(nuevaVista);
+    const alDetalle = nuevaVista === "corregir";
+    setVista(alDetalle ? "resumen" : nuevaVista);
     setQ("");
     setQAplicado("");
     setN(extra.n || "");
     setCampo(extra.campo || "");
+    setEstados(extra.campo ? ["Falta"] : []);
+    if (alDetalle) setTimeout(() => detalleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
 
   const hayFiltros = Object.values(filtros).some((v) => v.length);
 
   // Al cambiar de línea de negocio los campos son otros: se vuelve al resumen de esa línea
-  const linea = resumen?.linea ?? null;
   useEffect(() => {
     setVista("resumen");
     setN("");
@@ -927,6 +1438,7 @@ export const DocTecCompletitud = () => {
     try {
       const r = await DocTec_ActualizarCompletitud();
       toast.success(`Completitud actualizada: ${miles(r.productos)} productos leídos de la base.`);
+      if (r.guardado === false) toast.warn("Los datos están al día, pero no se pudo guardar la semana en el historial. Avisa a TI.");
       setVersion((v) => v + 1);
     } catch (e) {
       toast.error(e.response?.data?.message ?? "No se pudo actualizar la completitud. Revisa que la API y la base estén disponibles.");
@@ -938,7 +1450,8 @@ export const DocTecCompletitud = () => {
   const descargar = async () => {
     setDescargando(true);
     try {
-      await DocTec_DescargarCompletitudCsv(aplicados);
+      // en el detalle de una línea se descarga lo que se está viendo
+      await DocTec_DescargarCompletitudCsv(aplicados, conDetalle ? { q: qAplicado, n: nPedido, campo, estado: estadoPedido } : {});
     } catch {
       setError("No se pudo descargar el CSV.");
     } finally {
@@ -955,14 +1468,117 @@ export const DocTecCompletitud = () => {
     );
 
   const { corte, config: cfg, m, opciones, vista_general: general } = resumen;
-  const lista = m.orden;
-  const nombreRevisar = capitalize(cfg.valores_a_revisar.join(" / ") || "—");
-  const tabs = [
-    { clave: "resumen", nombre: "Resumen", n: null },
-    { clave: "corregir", nombre: "Productos a corregir", n: m.por_corregir },
-    { clave: "revisar", nombre: `Clasificados como ${nombreRevisar}`, n: m.n_revisar },
-    { clave: "duplicados", nombre: "Códigos repetidos", n: resumen.n_duplicados },
-  ];
+  const campoActual = m.campos.find((c) => c.campo === campo);
+  const porEstadoDelCampo = campoActual
+    ? [
+        ["Con dato", campoActual.evaluados - campoActual.vacios, "verde"],
+        ["Falta", campoActual.vacios, "rojo"],
+        ["No aplica", m.total - campoActual.evaluados, "gris"],
+      ]
+    : [];
+  const abrirCampo = (c) => {
+    setCampo(c);
+    setEstados(c ? ["Falta"] : []);
+  };
+  const detalle = (
+    <section ref={detalleRef} className="detalle com-detalle" aria-labelledby="t-detalle">
+      <h2 id="t-detalle">Detalle: {campo || "General"}</h2>
+      <nav className="tabs-atributos" aria-label="Campo del detalle">
+        {[...m.orden, ""].map((c) => (
+          <button
+            type="button"
+            key={c || "general"}
+            className={`tab${c === campo ? " activa" : ""}`}
+            aria-current={c === campo ? "page" : undefined}
+            onClick={() => abrirCampo(c)}
+          >
+            {c || "General"}
+          </button>
+        ))}
+      </nav>
+
+      {campo ? (
+        <>
+          <div className="com-filtro-estado">
+            <FiltroMultiple
+              etiqueta={`Filtrar por estado de ${campo}`}
+              opciones={Object.keys(CLAVE_ESTADO)}
+              seleccion={estados}
+              onChange={setEstados}
+              marca={(o) => <span className={`com-punto ${PUNTO_ESTADO[o]}`} />}
+              pie={`${miles(productos.total)} productos`}
+            />
+          </div>
+          <figure className="com-por-estado">
+            <figcaption>Productos por estado</figcaption>
+            <div className="columnas">
+              {porEstadoDelCampo.map(([nombre, cuantos, color]) => {
+                const activa = estados.length === 1 && estados[0] === nombre;
+                return (
+                  <button
+                    type="button"
+                    key={nombre}
+                    className={`col${activa ? " activa" : ""}`}
+                    aria-pressed={activa}
+                    title="Ver estos productos en la tabla"
+                    onClick={() => setEstados([nombre])}
+                  >
+                    <span className="col-zona">
+                      <span className="col-n">{miles(cuantos)}</span>
+                      <span
+                        className={`col-barra bg-${color}`}
+                        style={{ height: `${((cuantos / Math.max(1, m.total)) * 85).toFixed(1)}%` }}
+                      />
+                    </span>
+                    <span className="col-etq">
+                      {nombre}
+                      <small>{pct1(m.total ? cuantos / m.total : 0)} %</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </figure>
+        </>
+      ) : (
+        <GraficosGenerales m={m} n={n} setN={setN} />
+      )}
+
+      <form className="com-barra" onSubmit={(e) => { e.preventDefault(); setQAplicado(q); }}>
+        <BuscadorProducto
+          filtros={aplicados}
+          vista={{ n: nPedido, campo, estado: estadoPedido }}
+          texto={q}
+          onTexto={setQ}
+          onAplicar={setQAplicado}
+        />
+        {!campo && (
+          <label className="campo-etq">
+            Cantidad de campos vacíos
+            <SelectSimple value={n} onChange={setN} opciones={OPCIONES_FALTANTES} ariaLabel="Cantidad de campos vacíos" />
+          </label>
+        )}
+      </form>
+
+      <div className="com-descarga">
+        <ButtonUI text={descargando ? "Descargando…" : "Descargar esta vista (CSV)"} variant="outlined" onClick={descargar} disabled={descargando} />
+      </div>
+
+      <TablaProductos
+        columnas={(campo ? [campo] : [...m.campos].sort((a, b) => b.vacios - a.vacios).map((c) => c.campo)).filter(
+          (c) => !EN_COLUMNA_FIJA.includes(c)
+        )}
+        avisoVacio={campo && estados.length === 1 && estados[0] === "Falta" && !qAplicado ? `Ningún producto sin «${campo}».` : undefined}
+        vista="corregir"
+        cfg={cfg}
+        estado={productos}
+        campo={campo}
+        alternarCampo={(c) => abrirCampo(c === campo ? "" : c)}
+        cajaRef={cajaRef}
+        alDesplazar={alDesplazar}
+      />
+    </section>
+  );
 
   return (
     <RaizDoc>
@@ -987,51 +1603,14 @@ export const DocTecCompletitud = () => {
           </div>
           <div className="fg-pie">
             <p className="fg-cuenta">
-              {miles(m.total)} de {miles(corte.total)} productos · {cfg.titulo} · Fuente: {cfg.fuente_tabla} (PostgreSQL) · Corte del{" "}
-              {fechaCorte(corte.fecha_hora)}
+              {miles(m.total)} de {miles(corte.total)} productos · Actualizado el {fechaCorte(corte.fecha_hora)}
             </p>
             {hayFiltros && (
               <ButtonUI text="Quitar filtros" variant="outlined" onClick={() => setFiltros(SIN_FILTROS)} />
             )}
-            <ButtonUI text={descargando ? "Descargando…" : "Descargar CSV"} variant="outlined" onClick={descargar} disabled={descargando} />
           </div>
 
-          {!general && (vista === "corregir" || vista === "revisar") && (
-            <div className="com-barra">
-              <label className="campo-etq com-busca">
-                Buscar por código, nombre o fabricante
-                <InputUI type="search" value={q} onChange={setQ} placeholder="Escribe y pulsa Enter" />
-              </label>
-              {vista === "corregir" && (
-                <label className="campo-etq">
-                  Cantidad de campos vacíos
-                  <SelectSimple value={n} onChange={setN} opciones={OPCIONES_FALTANTES} ariaLabel="Cantidad de campos vacíos" />
-                </label>
-              )}
-              <label className="campo-etq">
-                {vista === "corregir" ? "Campo vacío" : "Campo"}
-                <SelectSimple value={campo} onChange={setCampo} opciones={[{ value: "", label: "Cualquiera" }, ...lista.map((c) => ({ value: c, label: c }))]} ariaLabel="Campo" />
-              </label>
-            </div>
-          )}
         </form>
-
-        {!general && (
-        <nav className="tabs-atributos" aria-label="Vistas de completitud">
-          {tabs.map((t) => (
-            <button
-              type="button"
-              key={t.clave}
-              className={`tab${t.clave === vista ? " activa" : ""}`}
-              aria-current={t.clave === vista ? "page" : undefined}
-              onClick={() => ir(t.clave)}
-            >
-              {t.nombre}
-              {t.n !== null && <span className="com-n">{t.n}</span>}
-            </button>
-          ))}
-        </nav>
-        )}
 
         {error && <p className="aviso">{error}</p>}
 
@@ -1041,58 +1620,23 @@ export const DocTecCompletitud = () => {
           <>
             {filtros.grupo.length > 0 && <p className="aviso">Para ver el detalle elige líneas de una sola clase: llantas o lubricantes.</p>}
             <PorEmpresa vg={general} onElegir={elegirEmpresa} />
+            <Evolucion evo={evo} setAnt={setAnt} setAct={setAct} />
           </>
-        ) : vista === "resumen" ? (
-          <Resumen m={m} cfg={cfg} dim={dim} setDim={setDim} ir={ir} />
-        ) : vista === "corregir" || vista === "revisar" ? (
-          <TablaProductos
-            vista={vista}
-            cfg={cfg}
-            estado={productos}
-            campo={campo}
-            alternarCampo={(c) => setCampo((actual) => (actual === c ? "" : c))}
-            cajaRef={cajaRef}
-            alDesplazar={alDesplazar}
-          />
         ) : (
-          <section className="com-tarjeta">
-            <h2>Códigos llenos pero repetidos</h2>
-            <p className="com-nota">Mismo valor en más de un producto de la misma empresa.</p>
-            {duplicados === null ? (
-              <LoaderUI text="Cargando…" height="80px" />
-            ) : !duplicados.length ? (
-              <p className="cuenta">No hay códigos repetidos con los filtros actuales.</p>
-            ) : (
-              <div className="tabla-caja">
-                <table className="tabla">
-                  <thead>
-                    <tr>
-                      <th>Campo</th>
-                      <th>Valor</th>
-                      <th className="num">Repeticiones</th>
-                      <th>Empresa</th>
-                      <th>Código</th>
-                      <th>Línea de Negocio</th>
-                      <th>Nombre</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {duplicados.map((d, i) => (
-                      <tr key={i}>
-                        <td>{d.campo}</td>
-                        <td className="cod">{d.valor}</td>
-                        <td className="num">{d.repeticiones}</td>
-                        <td>{d.empresa}</td>
-                        <td className="cod">{d.codigo}</td>
-                        <td>{d.grupo}</td>
-                        <td className="nom">{d.nombre}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+          <Resumen
+            m={m}
+            cfg={cfg}
+            ir={ir}
+            campo={campo}
+            detalle={detalle}
+            fuente={
+              <>
+                Fuente: {cfg.fuente_tabla} (PostgreSQL)
+                <br />
+                Actualizado el {fechaCorte(corte.fecha_hora)}
+              </>
+            }
+          />
         )}
       </Estilos>
     </RaizDoc>
