@@ -117,7 +117,10 @@ axiosInstanceNew.interceptors.response.use(
       if (!url.includes("/auth/login")) {
         clearSessionClient();
         const path = typeof window !== "undefined" ? window.location.pathname : "";
-        if (path !== "/login" && path !== "/recovery") {
+        // /formulario/:token se responde SIN sesión: si quien abre el enlace
+        // tenía una sesión vieja guardada, el /auth/me del arranque da 401 y
+        // sin esta excepción lo mandaría al login en vez de al formulario.
+        if (path !== "/login" && path !== "/recovery" && !path.startsWith("/formulario/")) {
           window.location.href = "/login";
         }
       }

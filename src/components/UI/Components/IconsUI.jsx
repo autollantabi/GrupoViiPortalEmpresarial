@@ -125,6 +125,15 @@ import {
   FaWallet,
   FaWandMagicSparkles,
   FaXmark,
+  // Formularios dinámicos (pages/Areas/RRHH/Formularios)
+  FaAlignLeft,
+  FaChartColumn,
+  FaCircleDot,
+  FaFont,
+  FaHashtag,
+  FaInbox,
+  FaLink,
+  FaSquareCheck,
 } from "react-icons/fa6";
 import {
   MdDelete,
@@ -260,6 +269,14 @@ const iconos = {
   FaWallet,
   FaWandMagicSparkles,
   FaXmark,
+  FaAlignLeft,
+  FaChartColumn,
+  FaCircleDot,
+  FaFont,
+  FaHashtag,
+  FaInbox,
+  FaLink,
+  FaSquareCheck,
   MdDelete,
   SiShell,
 };
