@@ -6,7 +6,12 @@ import { CheckboxUI } from "components/UI/Components/CheckboxUI";
 import { InputUI } from "components/UI/Components/InputUI";
 import { LoaderUI } from "components/UI/Components/LoaderUI";
 import { SelectUI } from "components/UI/Components/SelectUI";
-import { ActualizarFormulario, CrearFormulario, ObtenerFormulario } from "services/formulariosService";
+import {
+  ActualizarFormulario,
+  CrearFormulario,
+  ListarEmpresasFormularios,
+  ObtenerFormulario,
+} from "services/formulariosService";
 import { CampoLabel } from "pages/Areas/RRHH/Colaboradores/componentes/CampoLabel";
 import {
   Acciones,
@@ -41,6 +46,7 @@ const formularioVacio = () => {
     descripcion: "",
     mensajeFinal: "",
     modoAcceso: "publico",
+    empresasObjetivo: null,
     ...ventanaPorOmision(),
     estructura: { secciones: [seccion] },
   };
@@ -66,6 +72,7 @@ export const FormEditor = () => {
     [id]
   );
 
+  const empresas = useConsulta(({ signal }) => ListarEmpresasFormularios({ signal }), []);
   const [datos, setDatos] = useState(null);
   const [errores, setErrores] = useState([]);
   const [guardando, setGuardando] = useState(false);
@@ -136,6 +143,7 @@ export const FormEditor = () => {
       fechaInicio: datos.fechaInicio,
       fechaFin: datos.fechaFin,
       estructura: datos.estructura,
+      empresasObjetivo: datos.empresasObjetivo?.length ? datos.empresasObjetivo : null,
     };
 
     setGuardando(true);
@@ -159,6 +167,7 @@ export const FormEditor = () => {
 
   const estado = ESTADOS[datos.estado ?? "borrador"];
   const ayudaModo = MODOS_ACCESO.find((m) => m.value === datos.modoAcceso)?.ayuda;
+  const opcionesEmpresas = (empresas.datos ?? []).map((e) => ({ value: e.id, label: e.nombre }));
 
   return (
     <Contenedor>
@@ -240,6 +249,21 @@ export const FormEditor = () => {
                   />
                 </CampoLabel>
               </FilaFormulario>
+              <CampoLabel
+                etiqueta="Quiénes deben responderlo"
+                ayuda="Para el seguimiento de pendientes (exige validar la cédula contra los colaboradores). Sin empresas elegidas: todos los colaboradores activos del grupo."
+              >
+                <SelectUI
+                  isMulti
+                  options={opcionesEmpresas}
+                  value={opcionesEmpresas.filter((o) => (datos.empresasObjetivo ?? []).includes(o.value))}
+                  onChange={(elegidas) => cambiar({ empresasObjetivo: (elegidas ?? []).map((o) => o.value) })}
+                  placeholder="Todos los colaboradores activos del grupo"
+                  minWidth="100%"
+                  maxWidth="100%"
+                  menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+                />
+              </CampoLabel>
               <CampoLabel etiqueta="Mensaje al enviar" ayuda="Lo que ve la persona después de enviar. Opcional.">
                 <AreaTexto
                   value={datos.mensajeFinal ?? ""}

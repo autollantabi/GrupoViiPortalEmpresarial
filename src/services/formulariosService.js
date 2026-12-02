@@ -262,3 +262,16 @@ export const BuscarColaboradorPublico = async (token, cedula) => {
     return propagar(error, "No se pudo validar la cédula");
   }
 };
+
+// ── Seguimiento de pendientes ────────────────────────────────────────────────
+
+/** Empresas activas para el alcance del formulario: [{ id, nombre }]. */
+export const ListarEmpresasFormularios = async ({ signal } = {}) => {
+  try {
+    const r = await axiosInstanceNew.get(`${BASE}/empresas`, { signal });
+    return (desenvolver(r) ?? []).map((e) => ({ ...e, id: Number(e.id) }));
+  } catch (error) {
+    return propagar(error, "No se pudo obtener las empresas");
+  }
+};
+
