@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { ButtonUI } from "components/UI/Components/ButtonUI";
 import IconUI from "components/UI/Components/IconsUI";
@@ -17,7 +17,10 @@ import {
 import { CampoPregunta } from "./CampoPregunta";
 import {
   AyudaPregunta,
+  Avance,
+  BarraAvance,
   BloquePregunta,
+  BotoneraPasos,
   CabeceraFormulario,
   DescripcionSeccion,
   EnunciadoPregunta,
@@ -27,17 +30,26 @@ import {
 } from "./piezasFormularios";
 
 /**
- * Pinta un formulario para responderlo, con la visibilidad condicional EN VIVO:
- * cada cambio recalcula qué secciones y preguntas se ven (utils/logicaFormulario.js).
- * Lo usan las tres entradas: el enlace público, "Mis formularios" (modo portal)
- * y la vista previa del constructor.
+ * Pinta un formulario para responderlo POR PASOS: una sección por pantalla, con
+ * "Anterior" / "Siguiente", y "Enviar" en la última. Lo usan las tres entradas:
+ * el enlace público, "Mis formularios" (modo portal) y la vista previa del
+ * constructor.
+ *
+ * Los pasos son las secciones VISIBLES, y se recalculan con cada respuesta
+ * (utils/logicaFormulario.js): si en "Consumo" se marca "Ninguna", las secciones
+ * de cada sustancia desaparecen y "Consumo" pasa a ser el último paso. Por eso
+ * el paso actual se guarda por id de sección y no por índice: el índice cambia
+ * cuando aparecen o desaparecen secciones anteriores... o posteriores.
+ *
+ * "Siguiente" solo valida la sección en pantalla; "Enviar" valida todo y, si
+ * algo falla en otra sección, lleva a ella.
  *
  * Las respuestas de preguntas que se ocultan NO se borran del estado: si la
  * persona desmarca "Tabaco" y lo vuelve a marcar, recupera lo que había
  * contestado. Lo que se envía sí sale filtrado (respuestasParaEnviar).
  *
- * La numeración es la de las preguntas VISIBLES, para que no salten números
- * cuando se oculta una fila.
+ * La numeración es la de las preguntas VISIBLES de todo el formulario (sigue de
+ * un paso a otro), para que no salten números cuando se oculta una fila.
  *
  * @param {Object} props
  * @param {{ titulo: string, descripcion?: string|null, mensajeFinal?: string|null, estructura: Object }} props.formulario
@@ -51,15 +63,75 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
   const [errorEnvio, setErrorEnvio] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  const [seccionActualId, setSeccionActualId] = useState(null);
+  const inicioRef = useRef(null);
 
   const estructura = formulario.estructura;
   const visibilidad = useMemo(() => calcularVisibilidad(estructura, respuestas), [estructura, respuestas]);
+
+  /** Secciones visibles, en orden, con sus preguntas visibles y su numeración global. */
+  const pasos = useMemo(() => {
+    let numero = 0;
+    return (estructura?.secciones ?? [])
+      .filter((seccion) => visibilidad.secciones.has(seccion.id))
+      .map((seccion) => ({
+        seccion,
+        preguntas: seccion.preguntas
+          .filter((pregunta) => visibilidad.preguntas.has(pregunta.id))
+          .map((pregunta) => ({ pregunta, numero: ++numero })),
+      }));
+  }, [estructura, visibilidad]);
+
+  // Si la sección guardada ya no está (en la vista previa se borró, o dejó de
+  // verse), se vuelve al primer paso.
+  const indiceGuardado = pasos.findIndex((p) => p.seccion.id === seccionActualId);
+  const indice = indiceGuardado >= 0 ? indiceGuardado : 0;
+  const paso = pasos[indice];
+  const esUltimo = indice >= pasos.length - 1;
+
+  const subir = () => inicioRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+
+  const irA = (nuevoIndice) => {
+    const destino = pasos[nuevoIndice];
+    if (!destino) return;
+    setSeccionActualId(destino.seccion.id);
+    setErrorEnvio(null);
+    subir();
+  };
 
   const cambiar = (preguntaId, valor) => {
     setRespuestas((previas) => ({ ...previas, [preguntaId]: valor }));
     if (errores[preguntaId]) {
       setErrores(({ [preguntaId]: _quitado, ...resto }) => resto);
     }
+  };
+
+  const enfocar = (preguntaId) =>
+    // Tras el cambio de paso el bloque todavía no está montado: se espera un cuadro.
+    requestAnimationFrame(() =>
+      document.getElementById(`bloque-${preguntaId}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
+
+  /** Errores de la sección en pantalla; si hay, los marca y devuelve false. */
+  const validarPaso = () => {
+    const todos = erroresLocales(estructura, respuestas);
+    const delPaso = Object.fromEntries(
+      (paso?.preguntas ?? [])
+        .filter(({ pregunta }) => todos[pregunta.id])
+        .map(({ pregunta }) => [pregunta.id, todos[pregunta.id]])
+    );
+    setErrores(delPaso);
+    const primero = Object.keys(delPaso)[0];
+    if (primero) {
+      toast.error("Revise las preguntas marcadas en rojo.");
+      enfocar(primero);
+      return false;
+    }
+    return true;
+  };
+
+  const siguiente = () => {
+    if (validarPaso()) irA(indice + 1);
   };
 
   const enviar = async () => {
@@ -70,7 +142,9 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
     const primero = Object.keys(locales)[0];
     if (primero) {
       toast.error("Revise las preguntas marcadas en rojo.");
-      document.getElementById(`bloque-${primero}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const conError = pasos.findIndex((p) => p.preguntas.some(({ pregunta }) => pregunta.id === primero));
+      if (conError >= 0 && conError !== indice) setSeccionActualId(pasos[conError].seccion.id);
+      enfocar(primero);
       return;
     }
     if (vistaPrevia) {
@@ -108,13 +182,14 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
     );
   }
 
-  let numero = 0;
+  const porcentaje = pasos.length ? Math.round(((indice + 1) / pasos.length) * 100) : 0;
 
   return (
-    <HojaFormulario>
+    <HojaFormulario ref={inicioRef} style={{ scrollMarginTop: 16 }}>
       <CabeceraFormulario>
         <h1>{formulario.titulo}</h1>
-        {formulario.descripcion && <p>{formulario.descripcion}</p>}
+        {/* La descripción es la introducción: solo en el primer paso. */}
+        {formulario.descripcion && indice === 0 && <p>{formulario.descripcion}</p>}
       </CabeceraFormulario>
 
       {vistaPrevia && (
@@ -124,61 +199,82 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
         </Aviso>
       )}
 
-      {(estructura?.secciones ?? [])
-        .filter((seccion) => visibilidad.secciones.has(seccion.id))
-        .map((seccion) => (
-          <Tarjeta key={seccion.id}>
-            {(seccion.titulo || seccion.descripcion) && (
-              <div style={{ marginBottom: 6 }}>
-                {seccion.titulo && <TituloSeccion>{seccion.titulo}</TituloSeccion>}
-                {seccion.descripcion && <DescripcionSeccion>{seccion.descripcion}</DescripcionSeccion>}
-              </div>
-            )}
+      {pasos.length > 1 && (
+        <Avance>
+          {/* El total puede cambiar con las respuestas (secciones condicionales). */}
+          <span>
+            Paso {indice + 1} de {pasos.length}
+          </span>
+          <BarraAvance $porcentaje={porcentaje} aria-hidden="true">
+            <span />
+          </BarraAvance>
+        </Avance>
+      )}
 
-            {seccion.preguntas
-              .filter((pregunta) => visibilidad.preguntas.has(pregunta.id))
-              .map((pregunta) => {
-                numero += 1;
-                const error = errores[pregunta.id];
-                return (
-                  <BloquePregunta key={pregunta.id} id={`bloque-${pregunta.id}`}>
-                    <EnunciadoPregunta>
-                      <span className="numero">{numero}.</span>
-                      {pregunta.titulo}
-                      {pregunta.obligatoria && (
-                        <span className="obligatoria" aria-label="obligatoria">
-                          *
-                        </span>
-                      )}
-                    </EnunciadoPregunta>
-                    {pregunta.descripcion && <AyudaPregunta>{pregunta.descripcion}</AyudaPregunta>}
-                    {pregunta.tipo === "opcion_multiple" && (
-                      <AyudaPregunta>Puede seleccionar varias opciones.</AyudaPregunta>
-                    )}
-                    <CampoPregunta
-                      pregunta={pregunta}
-                      valor={respuestas[pregunta.id]}
-                      onCambiar={(valor) => cambiar(pregunta.id, valor)}
-                      deshabilitado={enviando}
-                    />
-                    {error && <ErrorPregunta role="alert">{error}</ErrorPregunta>}
-                  </BloquePregunta>
-                );
-              })}
-          </Tarjeta>
-        ))}
+      {paso && (
+        <Tarjeta key={paso.seccion.id}>
+          {(paso.seccion.titulo || paso.seccion.descripcion) && (
+            <div style={{ marginBottom: 6 }}>
+              {paso.seccion.titulo && <TituloSeccion>{paso.seccion.titulo}</TituloSeccion>}
+              {paso.seccion.descripcion && <DescripcionSeccion>{paso.seccion.descripcion}</DescripcionSeccion>}
+            </div>
+          )}
+
+          {paso.preguntas.map(({ pregunta, numero }) => {
+            const error = errores[pregunta.id];
+            return (
+              <BloquePregunta key={pregunta.id} id={`bloque-${pregunta.id}`}>
+                <EnunciadoPregunta>
+                  <span className="numero">{numero}.</span>
+                  {pregunta.titulo}
+                  {pregunta.obligatoria && (
+                    <span className="obligatoria" aria-label="obligatoria">
+                      *
+                    </span>
+                  )}
+                </EnunciadoPregunta>
+                {pregunta.descripcion && <AyudaPregunta>{pregunta.descripcion}</AyudaPregunta>}
+                {pregunta.tipo === "opcion_multiple" && (
+                  <AyudaPregunta>Puede seleccionar varias opciones.</AyudaPregunta>
+                )}
+                <CampoPregunta
+                  pregunta={pregunta}
+                  valor={respuestas[pregunta.id]}
+                  onCambiar={(valor) => cambiar(pregunta.id, valor)}
+                  deshabilitado={enviando}
+                />
+                {error && <ErrorPregunta role="alert">{error}</ErrorPregunta>}
+              </BloquePregunta>
+            );
+          })}
+        </Tarjeta>
+      )}
 
       {errorEnvio && <Aviso $tono="peligro">{errorEnvio}</Aviso>}
 
-      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12 }}>
+      <BotoneraPasos>
+        {indice > 0 && (
+          <ButtonUI
+            text="Anterior"
+            iconLeft="FaChevronLeft"
+            variant="outlined"
+            onClick={() => irA(indice - 1)}
+            disabled={enviando}
+          />
+        )}
+        <span className="relleno" />
         <span style={{ fontSize: 12, color: theme?.colors?.textSecondary }}>* Obligatoria</span>
-        <ButtonUI
-          text={vistaPrevia ? "Probar envío" : enviando ? "Enviando…" : "Enviar"}
-          iconLeft="FaPaperPlane"
-          onClick={enviar}
-          disabled={enviando}
-        />
-      </div>
+        {esUltimo ? (
+          <ButtonUI
+            text={vistaPrevia ? "Probar envío" : enviando ? "Enviando…" : "Enviar"}
+            iconLeft="FaPaperPlane"
+            onClick={enviar}
+            disabled={enviando}
+          />
+        ) : (
+          <ButtonUI text="Siguiente" iconRight="FaChevronRight" onClick={siguiente} />
+        )}
+      </BotoneraPasos>
     </HojaFormulario>
   );
 };

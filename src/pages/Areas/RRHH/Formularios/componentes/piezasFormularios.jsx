@@ -274,3 +274,41 @@ export const DosColumnas = styled.div`
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
 `;
+
+// ── Avance por pasos (una sección por pantalla) ──────────────────────────────
+
+export const Avance = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: ${({ theme }) => theme?.colors?.textSecondary};
+`;
+
+export const BarraAvance = styled.div`
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: ${({ theme }) => hexToRGBA({ hex: primario(theme), alpha: 0.15 })};
+
+  > span {
+    display: block;
+    height: 100%;
+    width: ${({ $porcentaje }) => $porcentaje}%;
+    border-radius: inherit;
+    background: ${({ theme }) => primario(theme)};
+    transition: width 0.25s ease;
+  }
+`;
+
+export const BotoneraPasos = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  .relleno {
+    flex: 1;
+  }
+`;
