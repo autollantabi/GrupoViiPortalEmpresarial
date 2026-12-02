@@ -275,3 +275,36 @@ export const ListarEmpresasFormularios = async ({ signal } = {}) => {
   }
 };
 
+/**
+ * Quién falta por responder: { disponible, motivo, empresasObjetivo, total,
+ * respondidos, pendientes: [{ personaId, cedula, nombreCompleto, empresa, area,
+ * correo }], ultimosEnvios: [...] }.
+ */
+export const ObtenerSeguimientoFormulario = async (id, { signal } = {}) => {
+  try {
+    const r = await axiosInstanceNew.get(`${BASE}/${id}/seguimiento`, { signal });
+    return desenvolver(r);
+  } catch (error) {
+    return propagar(error, "No se pudo obtener el seguimiento");
+  }
+};
+
+/** Envía ahora el resumen de pendientes a RRHH. Devuelve { enviados, sinCorreo, fallidos, mensaje }. */
+export const EnviarResumenPendientes = async (id) => {
+  try {
+    const r = await axiosInstanceNew.post(`${BASE}/${id}/seguimiento/resumen`);
+    return desenvolver(r);
+  } catch (error) {
+    return propagar(error, "No se pudo enviar el resumen");
+  }
+};
+
+/** Un recordatorio a cada colaborador pendiente. Devuelve { enviados, sinCorreo, fallidos, mensaje }. */
+export const NotificarPendientes = async (id) => {
+  try {
+    const r = await axiosInstanceNew.post(`${BASE}/${id}/seguimiento/recordatorios`);
+    return desenvolver(r);
+  } catch (error) {
+    return propagar(error, "No se pudo notificar a los pendientes");
+  }
+};

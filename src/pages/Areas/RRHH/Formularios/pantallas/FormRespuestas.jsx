@@ -29,6 +29,7 @@ import {
   Vacio,
 } from "pages/Areas/RRHH/Colaboradores/componentes/piezas";
 import { useConsulta } from "pages/Areas/RRHH/Colaboradores/hooks/useConsulta";
+import { PanelPendientes } from "../componentes/PanelPendientes";
 import { BotonIcono, TituloSeccion } from "../componentes/piezasFormularios";
 import { ESTADOS, RUTA_BASE } from "../utils/constantes";
 import { exportarRespuestasExcel, textoRespuesta } from "../utils/exportarRespuestas";
@@ -87,6 +88,7 @@ export const FormRespuestas = () => {
   const { theme } = useTheme();
   const [busqueda, setBusqueda] = useState("");
   const [abierta, setAbierta] = useState(null);
+  const [vista, setVista] = useState("respuestas");
 
   const { datos, cargando, error, recargar } = useConsulta(
     async ({ signal }) => {
@@ -166,62 +168,81 @@ export const FormRespuestas = () => {
         Estas respuestas pueden contener datos sensibles. Úselas solo para el fin con el que se recogieron.
       </Aviso>
 
-      <Tarjeta $sinRelleno>
-        {respuestas.length === 0 ? (
-          <Vacio>
-            <CirculoIcono $tono="info">
-              <IconUI name="FaInbox" size={26} color={theme?.colors?.info} />
-            </CirculoIcono>
-            <span>Todavía no hay respuestas.</span>
-          </Vacio>
-        ) : (
-          <>
-            <div style={{ padding: 12 }}>
-              <CampoBusqueda style={{ maxWidth: 360 }}>
-                <IconUI name="FaMagnifyingGlass" size={14} color={theme?.colors?.textSecondary} />
-                <input
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder={`Buscar por ${etiquetaQuien.toLowerCase()}`}
-                />
-              </CampoBusqueda>
-            </div>
-            <TablaScroll>
-              <Tabla>
-                <thead>
-                  <tr>
-                    <Th>N°</Th>
-                    <Th>{etiquetaQuien}</Th>
-                    <Th>Enviado</Th>
-                    <Th style={{ textAlign: "right" }}>Detalle</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtradas.map((r) => (
-                    <Fila key={r.id} $clickable onClick={() => setAbierta(r)}>
-                      <Td>{respuestas.length - respuestas.indexOf(r)}</Td>
-                      <Td style={{ fontWeight: 600 }}>{quien(formulario, r)}</Td>
-                      <Td>{formatoFechaHora(r.enviadoEn)}</Td>
-                      <Td style={{ textAlign: "right" }}>
-                        <BotonIcono
-                          type="button"
-                          title="Ver respuesta"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setAbierta(r);
-                          }}
-                        >
-                          <IconUI name="FaEye" size={14} />
-                        </BotonIcono>
-                      </Td>
-                    </Fila>
-                  ))}
-                </tbody>
-              </Tabla>
-            </TablaScroll>
-          </>
-        )}
-      </Tarjeta>
+      <div style={{ display: "flex", gap: 8 }}>
+        <ButtonUI
+          text={`Respuestas (${respuestas.length})`}
+          iconLeft="FaInbox"
+          variant={vista === "respuestas" ? "contained" : "outlined"}
+          onClick={() => setVista("respuestas")}
+        />
+        <ButtonUI
+          text="Pendientes"
+          iconLeft="FaUsers"
+          variant={vista === "pendientes" ? "contained" : "outlined"}
+          onClick={() => setVista("pendientes")}
+        />
+      </div>
+
+      {vista === "pendientes" ? (
+        <PanelPendientes formulario={formulario} />
+      ) : (
+        <Tarjeta $sinRelleno>
+          {respuestas.length === 0 ? (
+            <Vacio>
+              <CirculoIcono $tono="info">
+                <IconUI name="FaInbox" size={26} color={theme?.colors?.info} />
+              </CirculoIcono>
+              <span>Todavía no hay respuestas.</span>
+            </Vacio>
+          ) : (
+            <>
+              <div style={{ padding: 12 }}>
+                <CampoBusqueda style={{ maxWidth: 360 }}>
+                  <IconUI name="FaMagnifyingGlass" size={14} color={theme?.colors?.textSecondary} />
+                  <input
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder={`Buscar por ${etiquetaQuien.toLowerCase()}`}
+                  />
+                </CampoBusqueda>
+              </div>
+              <TablaScroll>
+                <Tabla>
+                  <thead>
+                    <tr>
+                      <Th>N°</Th>
+                      <Th>{etiquetaQuien}</Th>
+                      <Th>Enviado</Th>
+                      <Th style={{ textAlign: "right" }}>Detalle</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtradas.map((r) => (
+                      <Fila key={r.id} $clickable onClick={() => setAbierta(r)}>
+                        <Td>{respuestas.length - respuestas.indexOf(r)}</Td>
+                        <Td style={{ fontWeight: 600 }}>{quien(formulario, r)}</Td>
+                        <Td>{formatoFechaHora(r.enviadoEn)}</Td>
+                        <Td style={{ textAlign: "right" }}>
+                          <BotonIcono
+                            type="button"
+                            title="Ver respuesta"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setAbierta(r);
+                            }}
+                          >
+                            <IconUI name="FaEye" size={14} />
+                          </BotonIcono>
+                        </Td>
+                      </Fila>
+                    ))}
+                  </tbody>
+                </Tabla>
+              </TablaScroll>
+            </>
+          )}
+        </Tarjeta>
+      )}
 
       <DetalleRespuesta formulario={formulario} respuesta={abierta} onCerrar={() => setAbierta(null)} />
     </Contenedor>
