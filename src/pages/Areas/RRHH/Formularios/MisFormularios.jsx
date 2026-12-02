@@ -7,6 +7,7 @@ import { useTheme } from "context/ThemeContext";
 import {
   ListarFormulariosDisponibles,
   ObtenerFormularioPortal,
+  BuscarColaboradorPortal,
   ResponderFormularioPortal,
 } from "services/formulariosService";
 import {
@@ -134,6 +135,7 @@ const Responder = () => {
       <RespondedorFormulario
         formulario={formulario}
         onEnviar={(respuestas) => ResponderFormularioPortal(id, respuestas)}
+        buscarColaborador={(cedula) => BuscarColaboradorPortal(id, cedula)}
       />
     );
   }

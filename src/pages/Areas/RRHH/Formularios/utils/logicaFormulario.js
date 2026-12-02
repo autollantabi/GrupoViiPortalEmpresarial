@@ -20,6 +20,42 @@
 export const TIPOS_CON_OPCIONES = ["opcion_unica", "opcion_multiple"];
 export const TIPOS_IDENTIFICADOR = ["texto_corto", "numero"];
 
+/** Mismo mapa que TIPOS_POR_CAMPO_COLABORADOR del back. */
+export const TIPOS_POR_CAMPO_COLABORADOR = {
+  nombre_completo: ["texto_corto", "texto_largo"],
+  fecha_nacimiento: ["fecha"],
+  empresa: ["texto_corto", "texto_largo", "opcion_unica"],
+  area: ["texto_corto", "texto_largo", "opcion_unica"],
+  cargo: ["texto_corto", "texto_largo", "opcion_unica"],
+};
+
+/** El identificador, si el formulario exige que sea la cédula de un colaborador activo. */
+export const identificadorQueValidaColaborador = (estructura) => {
+  for (const seccion of estructura?.secciones ?? []) {
+    const p = seccion.preguntas.find((q) => q.identificador);
+    if (p) return p.validarColaborador ? p : null;
+  }
+  return null;
+};
+
+/** Hoy en la zona del navegador, como 'AAAA-MM-DD' (lo que guarda una pregunta de fecha). */
+export const fechaDeHoy = () => {
+  const d = new Date();
+  const dos = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+};
+
+/** Respuestas con las que arranca el formulario: las fechas marcadas "sugerir hoy". */
+export const respuestasIniciales = (estructura) => {
+  const iniciales = {};
+  for (const seccion of estructura?.secciones ?? []) {
+    for (const p of seccion.preguntas) {
+      if (p.tipo === "fecha" && p.sugerirHoy) iniciales[p.id] = fechaDeHoy();
+    }
+  }
+  return iniciales;
+};
+
 export const esConOpciones = (pregunta) => TIPOS_CON_OPCIONES.includes(pregunta?.tipo);
 
 const seleccionadas = (valor) => {
@@ -149,6 +185,7 @@ export const validarEstructura = (estructura, modo) => {
 
   let total = 0;
   let identificadores = 0;
+  const validaColaborador = secciones.some((s) => s.preguntas.some((p) => p.identificador && p.validarColaborador));
 
   secciones.forEach((seccion, indice) => {
     revisarCondicion(seccion.condicion, `Sección ${indice + 1}`);
@@ -176,6 +213,25 @@ export const validarEstructura = (estructura, modo) => {
         if (!pregunta.obligatoria) errores.push(`${donde}: el identificador debe ser obligatorio.`);
         if (pregunta.condicion || seccion.condicion) {
           errores.push(`${donde}: el identificador no puede depender de una condición.`);
+        }
+      }
+
+      if (pregunta.autocompletar) {
+        if (pregunta.identificador) {
+          errores.push(`${donde}: el identificador no se puede autocompletar.`);
+        } else if (!validaColaborador) {
+          errores.push(
+            `${donde}: para autocompletar con datos del colaborador, marque en la pregunta ` +
+              "identificador (la cédula) la opción de validarla contra los colaboradores."
+          );
+        }
+        if (!(TIPOS_POR_CAMPO_COLABORADOR[pregunta.autocompletar] ?? []).includes(pregunta.tipo)) {
+          errores.push(
+            `${donde}: ` +
+              (pregunta.autocompletar === "fecha_nacimiento"
+                ? "la fecha de nacimiento solo se puede poner en una pregunta de fecha."
+                : "ese dato solo se puede poner en una pregunta de texto o de opción única.")
+          );
         }
       }
 

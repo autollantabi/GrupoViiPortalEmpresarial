@@ -61,6 +61,9 @@ export const nuevaPregunta = (tipo = "opcion_unica") => ({
   descripcion: null,
   obligatoria: true,
   identificador: false,
+  validarColaborador: false,
+  autocompletar: null,
+  sugerirHoy: false,
   opciones: tipo === "opcion_unica" || tipo === "opcion_multiple" ? [nuevaOpcion("Opción 1")] : [],
   condicion: null,
 });
@@ -72,3 +75,17 @@ export const nuevaSeccion = (titulo = "") => ({
   condicion: null,
   preguntas: [],
 });
+
+/**
+ * Datos del colaborador con los que se puede autocompletar una pregunta (mismos
+ * que CAMPOS_COLABORADOR del back). `tipos`: tipos de pregunta que lo admiten.
+ */
+export const CAMPOS_COLABORADOR = [
+  { value: "nombre_completo", label: "Nombre completo", tipos: ["texto_corto", "texto_largo"] },
+  { value: "fecha_nacimiento", label: "Fecha de nacimiento", tipos: ["fecha"] },
+  { value: "empresa", label: "Empresa", tipos: ["texto_corto", "texto_largo", "opcion_unica"] },
+  { value: "area", label: "Área / departamento", tipos: ["texto_corto", "texto_largo", "opcion_unica"] },
+  { value: "cargo", label: "Cargo", tipos: ["texto_corto", "texto_largo", "opcion_unica"] },
+];
+
+export const campoColaborador = (valor) => CAMPOS_COLABORADOR.find((c) => c.value === valor) ?? null;

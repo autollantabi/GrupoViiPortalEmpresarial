@@ -1,5 +1,5 @@
 import { nuevoId } from "./constantes";
-import { TIPOS_CON_OPCIONES, TIPOS_IDENTIFICADOR } from "./logicaFormulario";
+import { TIPOS_CON_OPCIONES, TIPOS_IDENTIFICADOR, TIPOS_POR_CAMPO_COLABORADOR } from "./logicaFormulario";
 
 /**
  * Operaciones inmutables sobre la estructura del formulario para el
@@ -94,10 +94,17 @@ export const cambiarTipo = (estructura, si, pi, tipo) => {
       : [{ id: nuevoId("o"), texto: "Opción 1", exclusiva: false }];
   }
 
+  const sigueIdentificador = TIPOS_IDENTIFICADOR.includes(tipo) && Boolean(pregunta.identificador);
   const actualizada = actualizarPregunta(estructura, si, pi, {
     tipo,
     opciones,
-    identificador: TIPOS_IDENTIFICADOR.includes(tipo) ? pregunta.identificador : false,
+    identificador: sigueIdentificador,
+    validarColaborador: sigueIdentificador && Boolean(pregunta.validarColaborador),
+    // El dato del colaborador se conserva solo si el tipo nuevo lo admite.
+    autocompletar: (TIPOS_POR_CAMPO_COLABORADOR[pregunta.autocompletar] ?? []).includes(tipo)
+      ? pregunta.autocompletar
+      : null,
+    sugerirHoy: tipo === "fecha" && Boolean(pregunta.sugerirHoy),
   });
 
   return conOpciones ? actualizada : sinCondicionesDe(actualizada, new Set([pregunta.id]));
@@ -111,6 +118,7 @@ export const duplicarPregunta = (estructura, si, pi) => {
     id: nuevoId("p"),
     titulo: `${original.titulo} (copia)`,
     identificador: false,
+    validarColaborador: false,
     opciones: (original.opciones ?? []).map((o) => ({ ...o, id: nuevoId("o") })),
   };
   const preguntas = [...estructura.secciones[si].preguntas];
@@ -133,8 +141,12 @@ export const marcarIdentificador = (estructura, si, pi, marcado) => ({
       return {
         ...p,
         identificador: esEsta ? marcado : marcado ? false : p.identificador,
+        // La validación contra colaboradores es del identificador: se va con él.
+        validarColaborador: esEsta ? marcado && Boolean(p.validarColaborador) : marcado ? false : p.validarColaborador,
         obligatoria: esEsta && marcado ? true : p.obligatoria,
         condicion: esEsta && marcado ? null : p.condicion,
+        // El identificador lo escribe la persona: no se autocompleta.
+        autocompletar: esEsta && marcado ? null : p.autocompletar,
       };
     }),
   })),

@@ -1,7 +1,11 @@
 import React from "react";
 import { useParams } from "react-router-dom";
 import { LoaderUI } from "components/UI/Components/LoaderUI";
-import { ObtenerFormularioPublico, ResponderFormularioPublico } from "services/formulariosService";
+import {
+  BuscarColaboradorPublico,
+  ObtenerFormularioPublico,
+  ResponderFormularioPublico,
+} from "services/formulariosService";
 import { useConsulta } from "pages/Areas/RRHH/Colaboradores/hooks/useConsulta";
 import { EstadoNoDisponible } from "./componentes/EstadoNoDisponible";
 import { HojaFormulario, PaginaPublica } from "./componentes/piezasFormularios";
@@ -54,6 +58,7 @@ export const FormularioPublico = () => {
       <RespondedorFormulario
         formulario={formulario}
         onEnviar={(respuestas) => ResponderFormularioPublico(token, respuestas)}
+        buscarColaborador={(cedula) => BuscarColaboradorPublico(token, cedula)}
       />
     );
   }

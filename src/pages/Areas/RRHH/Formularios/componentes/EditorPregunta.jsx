@@ -7,7 +7,7 @@ import { InputUI } from "components/UI/Components/InputUI";
 import { SelectUI } from "components/UI/Components/SelectUI";
 import { useTheme } from "context/ThemeContext";
 import { AreaTexto, TextoTenue } from "pages/Areas/RRHH/Colaboradores/componentes/piezas";
-import { nuevaOpcion, TIPOS_PREGUNTA } from "../utils/constantes";
+import { CAMPOS_COLABORADOR, nuevaOpcion, TIPOS_PREGUNTA } from "../utils/constantes";
 import {
   actualizarPregunta,
   cambiarTipo,
@@ -18,11 +18,16 @@ import {
   quitarOpcion,
   quitarPregunta,
 } from "../utils/edicionEstructura";
-import { esConOpciones, TIPOS_IDENTIFICADOR } from "../utils/logicaFormulario";
+import {
+  esConOpciones,
+  identificadorQueValidaColaborador,
+  TIPOS_IDENTIFICADOR,
+} from "../utils/logicaFormulario";
 import { EditorCondicion } from "./EditorCondicion";
 import { BotonIcono, CampoCrece, FilaEditor, TarjetaPreguntaEditor } from "./piezasFormularios";
 
 const OPCIONES_TIPO = TIPOS_PREGUNTA.map(({ value, label }) => ({ value, label }));
+const SIN_AUTOCOMPLETAR = { value: null, label: "No: la responde la persona" };
 
 /**
  * Edición de UNA pregunta: tipo, enunciado, ayuda, obligatoria, identificador,
@@ -56,6 +61,14 @@ export const EditorPregunta = ({ estructura, si, pi, numero, onCambiar }) => {
     });
 
   const tieneExclusiva = opciones.some((o) => o.exclusiva);
+
+  // Datos del colaborador que admite este tipo de pregunta (fecha -> nacimiento; texto -> el resto).
+  const camposCompatibles = CAMPOS_COLABORADOR.filter((c) => c.tipos.includes(pregunta.tipo));
+  const opcionesAutocompletar = [SIN_AUTOCOMPLETAR, ...camposCompatibles];
+  const hayValidacion = Boolean(identificadorQueValidaColaborador(estructura));
+  // Opción única autocompletada: cada opción dice qué valores del colaborador la seleccionan.
+  const conEquivalencias = pregunta.tipo === "opcion_unica" && Boolean(pregunta.autocompletar);
+  const etiquetaDato = CAMPOS_COLABORADOR.find((c) => c.value === pregunta.autocompletar)?.label ?? "";
 
   return (
     <TarjetaPreguntaEditor>
@@ -133,6 +146,24 @@ export const EditorPregunta = ({ estructura, si, pi, numero, onCambiar }) => {
                   }
                 />
               )}
+              {conEquivalencias && (
+                <CampoCrece>
+                  <InputUI
+                    value={(opcion.equivalencias ?? []).join(", ")}
+                    onChange={(v) =>
+                      cambiarOpciones(
+                        opciones.map((o, i) =>
+                          // Se guarda tal cual se escribe (con espacios) para no pelear con el cursor;
+                          // el back recorta y quita vacíos al guardar.
+                          i === oi ? { ...o, equivalencias: v.split(",").map((x) => x.trimStart()) } : o
+                        )
+                      )
+                    }
+                    placeholder={`${etiquetaDato} que la seleccionan (separadas por coma)`}
+                    maxLength={1000}
+                  />
+                </CampoCrece>
+              )}
               <BotonIcono
                 type="button"
                 title="Subir opción"
@@ -178,6 +209,12 @@ export const EditorPregunta = ({ estructura, si, pi, numero, onCambiar }) => {
               />
             )}
           </FilaEditor>
+          {conEquivalencias && (
+            <TextoTenue>
+              Se selecciona sola la opción cuyo texto o equivalencias coincida con «{etiquetaDato}» del colaborador
+              (sin importar tildes ni mayúsculas). Si ninguna coincide, la persona la elige.
+            </TextoTenue>
+          )}
           {pregunta.tipo === "opcion_multiple" && (
             <TextoTenue>
               Una opción <strong>exclusiva</strong> desmarca las demás al elegirla (p. ej. «Ninguna de las
@@ -209,7 +246,48 @@ export const EditorPregunta = ({ estructura, si, pi, numero, onCambiar }) => {
             onChange={(_n, marcado) => onCambiar(marcarIdentificador(estructura, si, pi, marcado))}
           />
         )}
+        {pregunta.identificador && (
+          <CheckboxUI
+            label="Validar contra los colaboradores activos"
+            checked={Boolean(pregunta.validarColaborador)}
+            onChange={(_n, marcado) => cambiar({ validarColaborador: marcado })}
+          />
+        )}
+        {pregunta.tipo === "fecha" && !pregunta.autocompletar && (
+          <CheckboxUI
+            label="Sugerir la fecha de hoy"
+            checked={Boolean(pregunta.sugerirHoy)}
+            onChange={(_n, marcado) => cambiar({ sugerirHoy: marcado })}
+          />
+        )}
       </FilaEditor>
+
+      {pregunta.identificador && pregunta.validarColaborador && (
+        <TextoTenue>
+          Solo se acepta la cédula de un colaborador activo. Las preguntas marcadas para completarse con datos del
+          colaborador se llenan solas al escribirla.
+        </TextoTenue>
+      )}
+
+      {!pregunta.identificador && camposCompatibles.length > 0 && (
+        <FilaEditor>
+          <span style={{ fontSize: 13, color: theme?.colors?.textSecondary }}>Completar con dato del colaborador:</span>
+          <SelectUI
+            options={opcionesAutocompletar}
+            value={opcionesAutocompletar.find((o) => o.value === (pregunta.autocompletar ?? null))}
+            onChange={(o) => cambiar({ autocompletar: o.value, ...(o.value ? { sugerirHoy: false } : {}) })}
+            isSearchable={false}
+            minWidth="220px"
+            maxWidth="260px"
+            menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+          />
+          {pregunta.autocompletar && !hayValidacion && (
+            <TextoTenue>
+              Marque en la pregunta de la cédula «Validar contra los colaboradores activos».
+            </TextoTenue>
+          )}
+        </FilaEditor>
+      )}
 
       {!pregunta.identificador && (
         <EditorCondicion

@@ -239,3 +239,26 @@ export const ResponderFormularioPublico = async (token, respuestas) => {
     return propagar(error, "No se pudo enviar su respuesta");
   }
 };
+
+/**
+ * Valida la cédula contra los colaboradores activos mientras se responde.
+ * Devuelve { [preguntaId]: valor } para rellenar las preguntas autocompletadas.
+ * Lanza Error con el mensaje del back si la cédula no es de un colaborador activo.
+ */
+export const BuscarColaboradorPortal = async (id, cedula) => {
+  try {
+    const r = await axiosInstanceNew.get(`${BASE}/portal/${id}/colaborador`, { params: { cedula } });
+    return desenvolver(r)?.valores ?? {};
+  } catch (error) {
+    return propagar(error, "No se pudo validar la cédula");
+  }
+};
+
+export const BuscarColaboradorPublico = async (token, cedula) => {
+  try {
+    const r = await axiosInstanceNew.get(`${BASE_PUBLICA}/${token}/colaborador`, { params: { cedula } });
+    return desenvolver(r)?.valores ?? {};
+  } catch (error) {
+    return propagar(error, "No se pudo validar la cédula");
+  }
+};

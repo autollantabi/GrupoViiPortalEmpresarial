@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { ButtonUI } from "components/UI/Components/ButtonUI";
 import IconUI from "components/UI/Components/IconsUI";
@@ -9,9 +9,12 @@ import {
   Tarjeta,
   Vacio,
 } from "pages/Areas/RRHH/Colaboradores/componentes/piezas";
+import { campoColaborador } from "../utils/constantes";
 import {
   calcularVisibilidad,
   erroresLocales,
+  identificadorQueValidaColaborador,
+  respuestasIniciales,
   respuestasParaEnviar,
 } from "../utils/logicaFormulario";
 import { CampoPregunta } from "./CampoPregunta";
@@ -51,14 +54,29 @@ import {
  * La numeración es la de las preguntas VISIBLES de todo el formulario (sigue de
  * un paso a otro), para que no salten números cuando se oculta una fila.
  *
+ * Datos del colaborador: si la cédula se valida contra los colaboradores
+ * activos, al escribirla (con una pausa) se consulta al back y las preguntas
+ * "autocompletar" se llenan y quedan bloqueadas. No se puede avanzar con una
+ * cédula que no sea de un colaborador activo. El back vuelve a validar y pone él
+ * mismo esos datos al recibir el envío. Las fechas "sugerir hoy" arrancan con la
+ * fecha de hoy y se pueden cambiar.
+ *
  * @param {Object} props
  * @param {{ titulo: string, descripcion?: string|null, mensajeFinal?: string|null, estructura: Object }} props.formulario
  * @param {(respuestas: Object) => Promise<void>} [props.onEnviar]  Lanza Error con el mensaje del back.
  * @param {boolean} [props.vistaPrevia]  Sin envío: solo para probar la lógica.
+ * @param {(cedula: string) => Promise<Object>} [props.buscarColaborador]  Devuelve { [preguntaId]: valor }
+ *   o lanza Error con el mensaje del back. Sin él (vista previa) no se valida la cédula.
  */
-export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = false }) => {
+/** Misma normalización que normalizarIdentificador del back. */
+const normalizarCedula = (valor) =>
+  valor === undefined || valor === null || Array.isArray(valor)
+    ? ""
+    : String(valor).replace(/[\s.-]+/g, "").toUpperCase();
+
+export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = false, buscarColaborador }) => {
   const { theme } = useTheme();
-  const [respuestas, setRespuestas] = useState({});
+  const [respuestas, setRespuestas] = useState(() => respuestasIniciales(formulario.estructura));
   const [errores, setErrores] = useState({});
   const [errorEnvio, setErrorEnvio] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -68,6 +86,86 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
 
   const estructura = formulario.estructura;
   const visibilidad = useMemo(() => calcularVisibilidad(estructura, respuestas), [estructura, respuestas]);
+
+  // ── Validación de la cédula contra los colaboradores ──────────────────────
+  // colaborador = { cedula, estado: "cargando" | "ok" | "error", valores }
+  const validadora = buscarColaborador ? identificadorQueValidaColaborador(estructura) : null;
+  const [colaborador, setColaborador] = useState(null);
+  const consultaRef = useRef(0);
+  const cedulaActual = validadora ? normalizarCedula(respuestas[validadora.id]) : "";
+  const colaboradorValido = Boolean(validadora && colaborador?.estado === "ok" && colaborador.cedula === cedulaActual);
+
+  // Lo que puso la última validación, para poder soltarlo si la cédula cambia.
+  const autocompletadoRef = useRef({});
+  const quitarAutocompletado = useCallback(() => {
+    const ids = Object.keys(autocompletadoRef.current);
+    autocompletadoRef.current = {};
+    if (ids.length === 0) return;
+    setRespuestas((previas) => {
+      const copia = { ...previas };
+      ids.forEach((id) => delete copia[id]);
+      return copia;
+    });
+  }, []);
+
+  /**
+   * Consulta la cédula. Devuelve { ok, valores } o { ok: false, mensaje } y deja
+   * el mensaje del back como error de la pregunta.
+   */
+  const verificarCedula = useCallback(
+    async (cedula) => {
+      const consulta = ++consultaRef.current;
+      setColaborador({ cedula, estado: "cargando", valores: {} });
+      try {
+        const valores = await buscarColaborador(cedula);
+        if (consulta !== consultaRef.current) return { ok: false, mensaje: null };
+        autocompletadoRef.current = valores;
+        setColaborador({ cedula, estado: "ok", valores });
+        setRespuestas((previas) => ({ ...previas, ...valores }));
+        setErrores((previos) => {
+          const copia = { ...previos };
+          [validadora.id, ...Object.keys(valores)].forEach((id) => delete copia[id]);
+          return copia;
+        });
+        return { ok: true, valores };
+      } catch (e) {
+        if (consulta !== consultaRef.current) return { ok: false, mensaje: null };
+        const mensaje = e?.message || "No se pudo validar la cédula.";
+        quitarAutocompletado();
+        setColaborador({ cedula, estado: "error", valores: {} });
+        setErrores((previos) => ({ ...previos, [validadora.id]: mensaje }));
+        return { ok: false, mensaje };
+      }
+    },
+    [validadora, buscarColaborador, quitarAutocompletado]
+  );
+
+  // Valida sola tras una pausa al escribir; si la cédula cambia, suelta los datos de la anterior.
+  useEffect(() => {
+    if (!validadora) return undefined;
+    if (colaborador && colaborador.cedula !== cedulaActual) {
+      consultaRef.current += 1; // descarta una consulta en vuelo de la cédula anterior
+      quitarAutocompletado();
+      setColaborador(null);
+    }
+    if (!cedulaActual || colaborador?.cedula === cedulaActual) return undefined;
+    const espera = setTimeout(() => verificarCedula(cedulaActual), 700);
+    return () => clearTimeout(espera);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cedulaActual]);
+
+  /**
+   * Antes de avanzar o enviar: la cédula tiene que estar validada (si no, se
+   * valida ahora). Devuelve { mensaje } si no pasa, y las respuestas ya con lo
+   * autocompletado (el estado todavía no se actualizó en este render).
+   */
+  const asegurarColaborador = async () => {
+    if (!validadora || !cedulaActual || colaboradorValido) return { mensaje: null, respuestas };
+    const r = await verificarCedula(cedulaActual);
+    return r.ok
+      ? { mensaje: null, respuestas: { ...respuestas, ...r.valores } }
+      : { mensaje: r.mensaje || "No se pudo validar la cédula.", respuestas };
+  };
 
   /** Secciones visibles, en orden, con sus preguntas visibles y su numeración global. */
   const pasos = useMemo(() => {
@@ -113,8 +211,14 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
     );
 
   /** Errores de la sección en pantalla; si hay, los marca y devuelve false. */
-  const validarPaso = () => {
-    const todos = erroresLocales(estructura, respuestas);
+  const validarPaso = async () => {
+    const enEstePaso = paso?.preguntas.some(({ pregunta }) => pregunta.id === validadora?.id);
+    const { mensaje, respuestas: actuales } = enEstePaso
+      ? await asegurarColaborador()
+      : { mensaje: null, respuestas };
+
+    const todos = erroresLocales(estructura, actuales);
+    if (mensaje && !todos[validadora.id]) todos[validadora.id] = mensaje;
     const delPaso = Object.fromEntries(
       (paso?.preguntas ?? [])
         .filter(({ pregunta }) => todos[pregunta.id])
@@ -130,13 +234,15 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
     return true;
   };
 
-  const siguiente = () => {
-    if (validarPaso()) irA(indice + 1);
+  const siguiente = async () => {
+    if (await validarPaso()) irA(indice + 1);
   };
 
   const enviar = async () => {
     setErrorEnvio(null);
-    const locales = erroresLocales(estructura, respuestas);
+    const { mensaje, respuestas: actuales } = await asegurarColaborador();
+    const locales = erroresLocales(estructura, actuales);
+    if (mensaje && !locales[validadora.id]) locales[validadora.id] = mensaje;
     setErrores(locales);
 
     const primero = Object.keys(locales)[0];
@@ -154,7 +260,7 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
 
     setEnviando(true);
     try {
-      await onEnviar(respuestasParaEnviar(estructura, respuestas));
+      await onEnviar(respuestasParaEnviar(estructura, actuales));
       setEnviado(true);
       window.scrollTo?.({ top: 0, behavior: "smooth" });
     } catch (e) {
@@ -222,6 +328,12 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
 
           {paso.preguntas.map(({ pregunta, numero }) => {
             const error = errores[pregunta.id];
+            const dato = campoColaborador(pregunta.autocompletar);
+            // Con validación activa, lo autocompletado lo pone el sistema. Si el
+            // colaborador no tiene ese dato, se deja responder a mano.
+            const puesto = colaboradorValido && colaborador.valores[pregunta.id] !== undefined;
+            const esperandoCedula = Boolean(validadora && dato && !colaboradorValido);
+            const esValidadora = pregunta.id === validadora?.id;
             return (
               <BloquePregunta key={pregunta.id} id={`bloque-${pregunta.id}`}>
                 <EnunciadoPregunta>
@@ -237,12 +349,29 @@ export const RespondedorFormulario = ({ formulario, onEnviar, vistaPrevia = fals
                 {pregunta.tipo === "opcion_multiple" && (
                   <AyudaPregunta>Puede seleccionar varias opciones.</AyudaPregunta>
                 )}
+                {dato && puesto && <AyudaPregunta>Tomado de su registro de colaborador.</AyudaPregunta>}
+                {dato && esperandoCedula && (
+                  <AyudaPregunta>Se completa solo al validar la cédula.</AyudaPregunta>
+                )}
+                {dato && !validadora && vistaPrevia && (
+                  <AyudaPregunta>
+                    Al responder, se completa con «{dato.label}» del colaborador al validar la cédula.
+                  </AyudaPregunta>
+                )}
                 <CampoPregunta
                   pregunta={pregunta}
                   valor={respuestas[pregunta.id]}
                   onCambiar={(valor) => cambiar(pregunta.id, valor)}
-                  deshabilitado={enviando}
+                  deshabilitado={enviando || puesto || esperandoCedula}
                 />
+                {esValidadora && colaborador?.estado === "cargando" && (
+                  <AyudaPregunta>Validando la cédula…</AyudaPregunta>
+                )}
+                {esValidadora && colaboradorValido && !error && (
+                  <AyudaPregunta style={{ color: theme?.colors?.success }}>
+                    Cédula validada.
+                  </AyudaPregunta>
+                )}
                 {error && <ErrorPregunta role="alert">{error}</ErrorPregunta>}
               </BloquePregunta>
             );
