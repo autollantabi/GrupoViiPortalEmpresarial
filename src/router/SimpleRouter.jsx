@@ -67,6 +67,14 @@ export const getSidebarItems = (userContexts = []) => {
     },
   ];
 
+  // Items sin recurso que igual van al menú para todo usuario con sesión
+  // (p. ej. "Mis formularios"): el bucle de abajo los salta por no tener recurso.
+  RoutesConfig.forEach((item) => {
+    if (item.siempreEnMenu && !item.public && item.path) {
+      items.push({ title: item.title, icon: item.icon, path: item.path });
+    }
+  });
+
   // Agrupar items por recurso raíz
   const itemsByRoot = {};
   // Items que son exactamente el root (sin hijos) - se mostrarán directamente

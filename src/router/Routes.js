@@ -51,6 +51,8 @@ import { ComercialMarketing } from "pages/Areas/Marketing/ComercialMarketing";
 import { Documentacion } from "pages/Areas/RRHH/Documentacion";
 import { Colaboradores } from "pages/Areas/RRHH/Colaboradores/Colaboradores";
 import { Formularios } from "pages/Areas/RRHH/Formularios/Formularios";
+import { MisFormularios } from "pages/Areas/RRHH/Formularios/MisFormularios";
+import { FormularioPublico } from "pages/Areas/RRHH/Formularios/FormularioPublico";
 
 // Mapa de consulta
 import { MapaConsulta } from "pages/Areas/MapaConsulta/MapaConsulta";
@@ -138,6 +140,14 @@ export const RoutesConfig = [
     component: PasswordRecovery,
     public: true,
   },
+  {
+    // Responder un formulario de modo público por enlace, SIN sesión. El back
+    // devuelve 404 para borradores y formularios de modo portal.
+    path: "/formulario/:token",
+    title: "Formulario",
+    component: FormularioPublico,
+    public: true,
+  },
   //// ================================= RUTAS PROTEGIDAS =================================
   {
     path: "/",
@@ -145,6 +155,19 @@ export const RoutesConfig = [
     icon: "FaHouse",
     component: Portal,
     recurso: null, // No requiere recurso, solo autenticación
+  },
+  {
+    // Formularios de modo portal que el usuario puede responder. Sin recurso:
+    // responder no exige permisos, así que lo ve todo usuario con sesión.
+    // `siempreEnMenu` lo pone en el menú aunque no tenga recurso (ver
+    // getSidebarItems en SimpleRouter.jsx).
+    path: "/mis-formularios",
+    title: "Mis formularios",
+    icon: "FaClipboardList",
+    component: MisFormularios,
+    recurso: null,
+    subrutas: true,
+    siempreEnMenu: true,
   },
   // ================================= ADMINISTRACION =================================
   {
