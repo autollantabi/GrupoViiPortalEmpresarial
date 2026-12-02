@@ -50,6 +50,7 @@ import { ComercialMarketing } from "pages/Areas/Marketing/ComercialMarketing";
 // RRHH
 import { Documentacion } from "pages/Areas/RRHH/Documentacion";
 import { Colaboradores } from "pages/Areas/RRHH/Colaboradores/Colaboradores";
+import { Formularios } from "pages/Areas/RRHH/Formularios/Formularios";
 
 // Mapa de consulta
 import { MapaConsulta } from "pages/Areas/MapaConsulta/MapaConsulta";
@@ -529,6 +530,17 @@ export const RoutesConfig = [
     // sub-rutas: tablero, listado, ficha, alta y edición. El ítem del menú sigue
     // apuntando a /rrhh/colaboradores limpio.
     // Ver generateRoutes() en src/router/SimpleRouter.jsx
+    subrutas: true,
+  },
+
+  {
+    title: "Formularios",
+    icon: "FaClipboardList",
+    component: Formularios,
+    // Basta tener el recurso asignado para entrar. Dentro, la acción decide:
+    // "editar" crea y arma formularios y "ver" lee las respuestas (ver
+    // pages/Areas/RRHH/Formularios/hooks/usePermisosFormularios.js).
+    recurso: "rrhh.formularios",
     subrutas: true,
   },
 
