@@ -592,6 +592,13 @@ const Estilos = styled.div`
   }
 
   /* Tabla de detalle */
+  /* Base y «Extraído del nombre» pueden ser textos largos (el nombre completo): se parten en varias líneas en vez de encimarse */
+  .tabla td.texto {
+    min-width: 14rem;
+    max-width: 24rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .tabla-caja.continua {
     max-height: min(70vh, 1000px);
   }
@@ -1664,8 +1671,8 @@ export const DocTecCalidad = () => {
                             <td className="nom">{x.nombre}</td>
                             {r.con_proveedor && <td>{x.proveedor || "—"}</td>}
                             {r.detalle.con_categoria && <td>{x.extra || "—"}</td>}
-                            <td className="cod">{x.bd || "—"}</td>
-                            <td className="cod">{x.extraido || "—"}</td>
+                            <td className="cod texto">{x.bd || "—"}</td>
+                            <td className="cod texto">{x.extraido || "—"}</td>
                             <td>
                               <span className="chip">
                                 <i className={`punto e-${x.estado.toLowerCase().replace(/ /g, "-")}`} />

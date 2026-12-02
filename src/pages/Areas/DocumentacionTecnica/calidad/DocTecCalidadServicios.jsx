@@ -31,13 +31,31 @@ const FILTROS_SUGERIDOS = [
   ["categoria", "Categoría sugerida"],
   ["tipo", "Tipo sugerido"],
 ];
-const SIN_FILTROS = { empresa: [], grupo: [], categoria: [], tipo: [], activo: [] };
+// Tercera fila: cuentas asignadas al grupo del artículo (SAP, OGAR, año en curso)
+const FILTROS_CUENTAS = [
+  ["cuenta_compra", "Cuenta de gasto"],
+  ["cuenta_venta", "Cuenta de ingreso"],
+];
+const SIN_FILTROS = { empresa: [], grupo: [], categoria: [], tipo: [], activo: [], cuenta_compra: [], cuenta_venta: [] };
 const OPCIONES_ORIGEN = [
   { value: "", label: "Todos" },
   { value: "Por revisar", label: "Solo por revisar" },
 ];
 
+const OPCIONES_CUENTAS = [
+  { value: "", label: "Todos" },
+  { value: "ambas", label: "Gasto e ingreso" },
+  { value: "compra", label: "Solo gasto" },
+  { value: "venta", label: "Solo ingreso" },
+];
+
 const miles = (n) => Number(n).toLocaleString("de-DE");
+const CeldasCuenta = ({ cuenta }) => (
+  <>
+    <td className="cod">{cuenta?.codigo || "—"}</td>
+    <td className="srv-cuenta">{cuenta ? cuenta.nombre || "—" : "Sin cuenta"}</td>
+  </>
+);
 /** «SERVICIOS DE TALLER» → «Servicios de taller» */
 const frase = (t) => (t ? t.charAt(0) + t.slice(1).toLowerCase() : "—");
 const fechaCorte = (iso) =>
@@ -56,6 +74,20 @@ const Estilos = styled.div`
   .fg-fila.srv-sugeridos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: 16px;
+  }
+  .tabla td.srv-grupo {
+    min-width: 17rem;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .fg-fila.srv-cuentas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 16px;
+  }
+  .tabla td.srv-cuenta {
+    min-width: 13rem;
+    white-space: normal;
   }
   .srv-resumen {
     display: grid;
@@ -206,7 +238,8 @@ const Estilos = styled.div`
     max-height: min(70vh, 900px);
   }
   @media (max-width: 1000px) {
-    .fg-fila.srv-sugeridos {
+    .fg-fila.srv-sugeridos,
+    .fg-fila.srv-cuentas {
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     }
     .srv-resumen {
@@ -227,6 +260,7 @@ export const DocTecCalidadServicios = () => {
   const [q, setQ] = useState("");
   const [qAplicado, setQAplicado] = useState("");
   const [origen, setOrigen] = useState("");
+  const [cuentas, setCuentas] = useState("");
   const [abierto, setAbierto] = useState(false);
   const [sugerencias, setSugerencias] = useState(null);
   const [activo, setActivo] = useState(-1);
@@ -263,22 +297,22 @@ export const DocTecCalidadServicios = () => {
     const mia = ++peticion.current;
     cargandoMas.current = false;
     setLista({ filas: [], total: 0, siguiente: null, cargando: true });
-    DocTec_ObtenerServiciosArticulos(aplicados, { q: qAplicado, origen, pagina: 1 })
+    DocTec_ObtenerServiciosArticulos(aplicados, { q: qAplicado, origen, cuentas, pagina: 1 })
       .then((d) => mia === peticion.current && setLista({ filas: d.filas, total: d.total, siguiente: d.siguiente, cargando: false }))
       .catch(() => mia === peticion.current && (setLista((p) => ({ ...p, cargando: false })), setError("No se pudieron cargar los artículos.")));
-  }, [aplicados, qAplicado, origen, version]);
+  }, [aplicados, qAplicado, origen, cuentas, version]);
 
   const cargarMas = useCallback(() => {
     if (!lista.siguiente || cargandoMas.current) return;
     cargandoMas.current = true;
     const mia = peticion.current;
-    DocTec_ObtenerServiciosArticulos(aplicados, { q: qAplicado, origen, pagina: lista.siguiente })
+    DocTec_ObtenerServiciosArticulos(aplicados, { q: qAplicado, origen, cuentas, pagina: lista.siguiente })
       .then((d) => mia === peticion.current && setLista((p) => ({ filas: [...p.filas, ...d.filas], total: d.total, siguiente: d.siguiente, cargando: false })))
       .catch(() => undefined)
       .finally(() => {
         cargandoMas.current = false;
       });
-  }, [lista.siguiente, aplicados, qAplicado, origen]);
+  }, [lista.siguiente, aplicados, qAplicado, origen, cuentas]);
 
   const alDesplazar = useCallback(() => {
     const c = cajaRef.current;
@@ -299,7 +333,7 @@ export const DocTecCalidadServicios = () => {
     if (texto === qAplicado || texto.length < 2) return undefined;
     const mia = ++peticionSug.current;
     const t = setTimeout(() => {
-      DocTec_ObtenerServiciosArticulos(aplicados, { q: texto, origen, pagina: 1 })
+      DocTec_ObtenerServiciosArticulos(aplicados, { q: texto, origen, cuentas, pagina: 1 })
         .then((d) => {
           if (mia !== peticionSug.current) return;
           setSugerencias(d.filas.slice(0, 8));
@@ -309,7 +343,7 @@ export const DocTecCalidadServicios = () => {
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, aplicados, origen]);
+  }, [q, aplicados, origen, cuentas]);
 
   const aplicarBusqueda = (texto) => {
     setQ(texto);
@@ -341,6 +375,7 @@ export const DocTecCalidadServicios = () => {
   const quitarFiltros = () => {
     setFiltros(SIN_FILTROS);
     setOrigen("");
+    setCuentas("");
   };
 
   const actualizar = async () => {
@@ -358,7 +393,7 @@ export const DocTecCalidadServicios = () => {
   const descargar = async () => {
     setOcupado("csv");
     try {
-      await DocTec_DescargarServiciosCsv(aplicados, { q: qAplicado, origen });
+      await DocTec_DescargarServiciosCsv(aplicados, { q: qAplicado, origen, cuentas });
     } catch {
       setError("No se pudo descargar el CSV.");
     } finally {
@@ -415,11 +450,22 @@ export const DocTecCalidadServicios = () => {
               />
             ))}
           </div>
+          <div className="fg-fila srv-cuentas">
+            {FILTROS_CUENTAS.map(([nombre, etiqueta]) => (
+              <FiltroMultiple
+                key={nombre}
+                etiqueta={etiqueta}
+                opciones={resumen.opciones[nombre] ?? []}
+                seleccion={filtros[nombre]}
+                onChange={(sel) => setFiltros((f) => ({ ...f, [nombre]: sel }))}
+              />
+            ))}
+          </div>
           <div className="fg-pie">
             <p className="fg-cuenta">
-              {miles(resumen.total)} de {miles(resumen.corte.total_articulos)} artículos · Fuente: SAP (maestro de artículos)
+              {miles(resumen.total)} de {miles(resumen.corte.total_articulos)} artículos · Fuente: SAP (maestro de artículos y cuentas del grupo según OGAR, año en curso)
             </p>
-            {(hayFiltros || origen) && <ButtonUI text="Quitar filtros" variant="outlined" onClick={quitarFiltros} />}
+            {(hayFiltros || origen || cuentas) && <ButtonUI text="Quitar filtros" variant="outlined" onClick={quitarFiltros} />}
           </div>
         </form>
 
@@ -511,6 +557,10 @@ export const DocTecCalidadServicios = () => {
               Mostrar
               <SelectSimple value={origen} onChange={setOrigen} opciones={OPCIONES_ORIGEN} ariaLabel="Mostrar" />
             </label>
+            <label className="campo-etq">
+              Cuentas
+              <SelectSimple value={cuentas} onChange={setCuentas} opciones={OPCIONES_CUENTAS} ariaLabel="Cuentas" />
+            </label>
             <ButtonUI text={ocupado === "csv" ? "Descargando…" : "Descargar esta vista (CSV)"} variant="outlined" onClick={descargar} disabled={!!ocupado} />
           </div>
 
@@ -529,6 +579,18 @@ export const DocTecCalidadServicios = () => {
                       <th>Código</th>
                       <th>Nombre</th>
                       <th>Grupo SAP</th>
+                      {cuentas !== "venta" && (
+                        <>
+                          <th>Cód. cuenta de gasto</th>
+                          <th>Cuenta de gasto</th>
+                        </>
+                      )}
+                      {cuentas !== "compra" && (
+                        <>
+                          <th>Cód. cuenta de ingreso</th>
+                          <th>Cuenta de ingreso</th>
+                        </>
+                      )}
                       <th>Categoría sugerida</th>
                       <th>Tipo sugerido</th>
                       <th>Activo</th>
@@ -540,7 +602,9 @@ export const DocTecCalidadServicios = () => {
                         <td>{x.empresa}</td>
                         <td className="cod">{x.codigo}</td>
                         <td className="nom">{x.nombre}</td>
-                        <td>{x.grupo || "—"}</td>
+                        <td className="srv-grupo">{x.grupo || "—"}</td>
+                        {cuentas !== "venta" && <CeldasCuenta cuenta={x.compra} />}
+                        {cuentas !== "compra" && <CeldasCuenta cuenta={x.venta} />}
                         <td>{frase(x.categoria)}</td>
                         <td>{frase(x.tipo)}</td>
                         <td>{x.activo || "—"}</td>

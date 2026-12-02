@@ -277,3 +277,7 @@ Completitud (1-dic): la tabla del detalle muestra el valor real de la base (lo q
 Completitud (1-dic): el buscador del detalle muestra coincidencias mientras se escribe, como en Calidad.
 
 Completitud (1-dic): la pestaña de un campo entra con el filtro «Falta», la tabla muestra solo esa columna y el gráfico por estado se puede pulsar. El CSV sigue con todas las columnas.
+
+Calidad › Servicios (2-dic): se muestra la cuenta contable de la última factura no anulada de compra (OPCH/PCH1) y de venta (OINV/INV1), con filtros y columnas en el CSV. No considera notas de crédito. El usuario SAP del despliegue necesita SELECT sobre OPCH, PCH1, OINV, INV1 y OACT.
+
+Calidad › Servicios (2-dic, cambio vigente): las cuentas ya no salen de la última factura sino de OGAR (regla del grupo para el año en curso): gasto = DfltExpn, ingreso = DfltIncom. El usuario SAP del despliegue necesita SELECT sobre OGAR y OACT. Respaldo de la versión con facturas: _respaldos/servicios_2026-12-02_antes_ogar.
