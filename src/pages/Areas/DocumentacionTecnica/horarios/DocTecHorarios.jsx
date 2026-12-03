@@ -22,8 +22,9 @@ const CAPAS = [
   { id: "dwh", nombre: "Carga de datos (DWH)", corto: "DWH", padre: null },
   { id: "df", nombre: "Extracción de datos (DF)", corto: "DF", padre: "dwh" },
   { id: "ms", nombre: "Actualización del reporte (MS)", corto: "MS", padre: "df" },
+  { id: "info", nombre: "Información disponible", corto: "Info", padre: "ms" },
 ];
-const DURACION_INICIAL = { dwh: 20, df: 5, ms: 15 };
+const DURACION_INICIAL = { dwh: 20, df: 5, ms: 15, info: 15 };
 const ETIQUETA_REGLA = {
   ms_espera: "El MS no espera lo suficiente",
   df_lee_carga: "El DF empieza antes de que termine la carga",
@@ -42,6 +43,7 @@ const Estilos = styled.div`
   --c-dwh: #2f6db5;
   --c-df: #2e8b57;
   --c-ms: #e08a1e;
+  --c-info: #7b5ea7;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -95,6 +97,7 @@ const Estilos = styled.div`
   .tl-barra.dwh { background: var(--c-dwh); }
   .tl-barra.df { background: var(--c-df); }
   .tl-barra.ms { background: var(--c-ms); }
+  .tl-barra.info { background: var(--c-info); }
   .tl-barra.error { border-color: var(--error); box-shadow: 0 0 0 2px var(--error-fondo); }
   .tl-barra.aviso { border-color: var(--aviso); box-shadow: 0 0 0 2px var(--aviso-fondo); }
   .tl-hora { position: absolute; left: 100%; margin-left: 4px; color: var(--texto); font-weight: 600; font-size: 0.7rem; pointer-events: none; }
@@ -129,6 +132,7 @@ const Estilos = styled.div`
   .repetir { display: inline-flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; background: var(--sub-fondo); border-radius: 10px; padding: 6px 10px; font-size: 0.88rem; }
   .repetir input[type="number"] { width: 56px; }
   .enlace { background: none; border: 0; padding: 2px 4px; cursor: pointer; font: 600 0.88rem var(--fuente); color: var(--acento-texto); text-decoration: underline; }
+  .enlace:disabled { color: var(--suave); cursor: default; }
   .enlace.peligro { color: var(--error); }
   .mas-opc summary { cursor: pointer; color: var(--suave); font-size: 0.86rem; list-style: none; }
   .mas-opc summary::before { content: "▸ "; }
@@ -287,14 +291,14 @@ export function DocTecHorarios() {
     setSeleccion(null);
   };
   const restaurar = async () => {
-    if (!window.confirm("Se reemplazará el calendario guardado por la propuesta inicial. ¿Continuar?")) return;
+    if (!window.confirm("Se volverá al calendario que había antes del último guardado. ¿Continuar?")) return;
     setGuardando(true);
     try {
       const d = await DocTec_RestaurarHorarios();
       setBase(d);
       setBorrador(copia(contenido(d)));
       setAlertas(d.alertas);
-      toast.success("Se restauró la propuesta inicial.");
+      toast.success("Se restauró la versión anterior.");
     } catch (e) {
       toast.error(e.response?.data?.message ?? "No se pudo restaurar.");
     } finally {
@@ -430,6 +434,7 @@ export function DocTecHorarios() {
         <span><i style={{ background: "var(--c-dwh)" }} />Carga de datos</span>
         <span><i style={{ background: "var(--c-df)" }} />Extracción</span>
         <span><i style={{ background: "var(--c-ms)" }} />Actualización del reporte</span>
+        <span><i style={{ background: "var(--c-info)" }} />Información disponible</span>
         <span><i style={{ background: "var(--error-fondo)", border: "1px solid var(--borde)" }} />Fuera del horario de oficina ({borrador.oficina.inicio}–{borrador.oficina.fin})</span>
         <span>Un borde rojo o ámbar indica que ese proceso necesita revisión. Pulsa un proceso para ver con cuáles se relaciona.</span>
       </div>
@@ -465,7 +470,7 @@ export function DocTecHorarios() {
               <button type="button" className="enlace peligro" onClick={() => quitarProceso(p)}>Quitar proceso</button>
             </div>
             <div className="fila-campo">
-              <span className="etq">Se ejecuta a las</span>
+              <span className="etq">{c.id === "info" ? "Disponible desde las" : "Se ejecuta a las"}</span>
               <div className="horas">
                 {[...p.horas].sort().map((h) => (
                   <HoraChip
@@ -481,7 +486,7 @@ export function DocTecHorarios() {
             </div>
             {c.padre && (
               <div className="fila-campo">
-                <span className="etq">{c.id === "df" ? "Toma los datos de" : "Se actualiza después de"}</span>
+                <span className="etq">{c.id === "df" ? "Toma los datos de" : c.id === "ms" ? "Se actualiza después de" : "Disponible después de"}</span>
                 <div className="horas">
                   {padres.length ? padres.map((d) => (
                     <button
@@ -591,7 +596,7 @@ export function DocTecHorarios() {
           <ButtonUI text="Descartar cambios" variant="outlined" onClick={descartar} disabled={!sucio || guardando} />
           {sucio && <span className="meta">Tienes cambios sin guardar.</span>}
           <span className="espacio" />
-          <button type="button" className="enlace" onClick={restaurar} disabled={guardando}>Restaurar propuesta inicial</button>
+          <button type="button" className="enlace" onClick={restaurar} disabled={guardando || !base.hay_anterior} title={base.hay_anterior ? "Volver a lo que había antes del último guardado" : "Se activa después del primer guardado"}>Restaurar versión anterior</button>
         </div>
       </Estilos>
     </RaizDoc>

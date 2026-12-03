@@ -123,6 +123,7 @@ import { ReporteInventarioBodegaHerramientas } from "pages/Areas/Reporteria/Inve
 import { rutasDocumentacionTecnica } from "pages/Areas/DocumentacionTecnica";
 import { ReporteCobusCostarica } from "pages/Areas/Reporteria/ReporteCobus/CobusCostarica";
 import { ReporteCobusEcuador } from "pages/Areas/Reporteria/ReporteCobus/CobusEcuador";
+import { ReporteUltimaVentaStockLlantas } from "pages/Areas/Reporteria/UltimaVentaStockLlantas/UltimaVentaStockLlantas";
 
 
 // Configuración centralizada - Una sola fuente de verdad
@@ -778,6 +779,11 @@ export const RoutesConfig = [
     title: "Inventario Bodega Herramientas",
     component: ReporteInventarioBodegaHerramientas,
     recurso: "reportes.inventariobodegaherramientas"
+  },
+  {
+    title: "Ultima Venta y Stock Llantas",
+    component: ReporteUltimaVentaStockLlantas,
+    recurso: "reportes.ultimaventastockllantas",
   },
   // ================================= VISITAS =================================
   {
