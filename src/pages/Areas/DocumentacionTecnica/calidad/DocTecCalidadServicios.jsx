@@ -67,20 +67,37 @@ const Estilos = styled.div`
     overflow-wrap: normal;
     word-break: normal;
   }
+  .tabla thead th {
+    text-align: center;
+  }
+  .tabla td.srv-sugerido {
+    min-width: 11rem;
+    white-space: normal;
+  }
+  .srv-sugerido span {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+    background: var(--ok-fondo);
+    color: var(--ok);
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
   .tabla td.srv-cuenta {
     min-width: 13rem;
     white-space: normal;
   }
-  .srv-nombres {
-    margin: 18px 0 26px;
+  .srv-detalle {
+    border-top: 2px solid var(--marca);
+    padding-top: 14px;
   }
-  .srv-nombres h2 {
-    margin: 0;
-    font-size: 1.05rem;
+  .srv-detalle h2 {
+    margin: 0 0 4px;
     color: var(--titulo);
   }
   .srv-total {
-    margin: 4px 0 12px;
+    margin: 0 0 16px;
     color: var(--suave);
   }
   .srv-revisar {
@@ -93,38 +110,73 @@ const Estilos = styled.div`
     background: var(--aviso-fondo);
     color: var(--aviso);
   }
-  .srv-elegido {
-    margin-bottom: 12px;
-    padding: 10px 14px;
-    border-radius: 8px;
-    background: var(--acento-fondo);
-  }
-  .srv-elegido p {
-    margin: 2px 0 0;
-    color: var(--suave);
-  }
-  .srv-lista {
+  .srv-graficos {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    column-gap: 32px;
-    border-top: 2px solid var(--marca);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    margin-bottom: 20px;
   }
+  .srv-graficos figure {
+    margin: 0;
+  }
+  .srv-graficos figcaption {
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    color: var(--titulo);
+  }
+  .srv-columnas {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 230px;
+  }
+  .srv-columnas button,
   .srv-fila {
-    display: grid;
-    grid-template-columns: minmax(0, 17rem) minmax(40px, 1fr) 3rem;
-    gap: 12px;
-    align-items: center;
-    width: 100%;
-    padding: 7px 10px;
     border: 0;
-    border-bottom: 1px solid var(--borde);
+    border-radius: 6px;
     background: none;
     font: inherit;
-    font-size: 0.92rem;
-    text-align: left;
     color: var(--texto);
     cursor: pointer;
   }
+  .srv-columnas button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    padding: 4px;
+    font-size: 0.8rem;
+  }
+  .srv-columnas i {
+    width: 100%;
+    max-width: 64px;
+    min-height: 2px;
+    border-radius: 3px 3px 0 0;
+    background: var(--marca);
+  }
+  .srv-columnas small {
+    color: var(--suave);
+  }
+  .srv-lista {
+    max-height: 230px;
+    overflow-y: auto;
+  }
+  .srv-fila {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(40px, 1fr) 2.5rem;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    padding: 4px 6px;
+    font-size: 0.85rem;
+    text-align: left;
+  }
+  .srv-columnas button:hover,
+  .srv-columnas button[aria-pressed="true"],
   .srv-fila:hover,
   .srv-fila[aria-pressed="true"] {
     background: var(--acento-fondo);
@@ -135,24 +187,13 @@ const Estilos = styled.div`
   }
   .srv-pista {
     display: block;
-    height: 8px;
-    border-radius: 4px;
-    background: var(--borde);
-    overflow: hidden;
+    height: 14px;
   }
   .srv-pista i {
     display: block;
     height: 100%;
-    border-radius: 4px;
+    border-radius: 3px;
     background: var(--marca);
-  }
-  .srv-detalle {
-    border-top: 2px solid var(--marca);
-    padding-top: 14px;
-  }
-  .srv-detalle h2 {
-    margin: 0 0 10px;
-    color: var(--titulo);
   }
   .srv-barra {
     display: flex;
@@ -213,7 +254,7 @@ const Estilos = styled.div`
     .fg-fila.srv-segunda {
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     }
-    .srv-lista {
+    .srv-graficos {
       grid-template-columns: 1fr;
     }
   }
@@ -231,6 +272,8 @@ export const DocTecCalidadServicios = () => {
   const [q, setQ] = useState("");
   const [qAplicado, setQAplicado] = useState("");
   const [mostrar, setMostrar] = useState("");
+  const [rango, setRango] = useState(""); // columna pulsada
+  const [similar, setSimilar] = useState(""); // nombre pulsado
   const [abierto, setAbierto] = useState(false);
   const [sugerencias, setSugerencias] = useState(null);
   const [activo, setActivo] = useState(-1);
@@ -242,7 +285,6 @@ export const DocTecCalidadServicios = () => {
   const [version, setVersion] = useState(0); // sube al pulsar «Actualizar datos»
 
   const cajaRef = useRef(null);
-  const detalleRef = useRef(null);
   const peticion = useRef(0);
   const peticionSug = useRef(0);
   const cargandoMas = useRef(false);
@@ -267,22 +309,22 @@ export const DocTecCalidadServicios = () => {
     const mia = ++peticion.current;
     cargandoMas.current = false;
     setLista({ filas: [], total: 0, siguiente: null, cargando: true });
-    DocTec_ObtenerServiciosArticulos(aplicados, { q: qAplicado, mostrar, pagina: 1 })
+    DocTec_ObtenerServiciosArticulos(aplicados, { q: qAplicado, mostrar, pagina: 1, rango, similar })
       .then((d) => mia === peticion.current && setLista({ filas: d.filas, total: d.total, siguiente: d.siguiente, cargando: false }))
-      .catch(() => mia === peticion.current && (setLista((p) => ({ ...p, cargando: false })), setError("No se pudieron cargar los artículos.")));
-  }, [aplicados, qAplicado, mostrar, version]);
+      .catch(() => mia === peticion.current && (setLista((p) => ({ ...p, cargando: false })), setError("No se pudieron cargar los servicios.")));
+  }, [aplicados, qAplicado, mostrar, version, rango, similar]);
 
   const cargarMas = useCallback(() => {
     if (!lista.siguiente || cargandoMas.current) return;
     cargandoMas.current = true;
     const mia = peticion.current;
-    DocTec_ObtenerServiciosArticulos(aplicados, { q: qAplicado, mostrar, pagina: lista.siguiente })
+    DocTec_ObtenerServiciosArticulos(aplicados, { q: qAplicado, mostrar, pagina: lista.siguiente, rango, similar })
       .then((d) => mia === peticion.current && setLista((p) => ({ filas: [...p.filas, ...d.filas], total: d.total, siguiente: d.siguiente, cargando: false })))
       .catch(() => undefined)
       .finally(() => {
         cargandoMas.current = false;
       });
-  }, [lista.siguiente, aplicados, qAplicado, mostrar]);
+  }, [lista.siguiente, aplicados, qAplicado, mostrar, rango, similar]);
 
   const alDesplazar = useCallback(() => {
     const c = cajaRef.current;
@@ -336,22 +378,32 @@ export const DocTecCalidadServicios = () => {
     }
   };
 
-  const bajarAlDetalle = () => setTimeout(() => detalleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-  const elegirNombre = (nombre) => {
-    const quitar = filtros.nombre_sugerido.length === 1 && filtros.nombre_sugerido[0] === nombre;
-    setFiltros((f) => ({ ...f, nombre_sugerido: quitar ? [] : [nombre] }));
-    setMostrar(""); // si venía de «por definir», el detalle del nombre saldría vacío
+  const quitarPulsado = () => {
+    setRango("");
+    setSimilar("");
+  };
+  // si cambian los filtros generales, las repeticiones se vuelven a contar
+  useEffect(quitarPulsado, [filtros]);
+  const elegirRango = (id) => {
+    setRango(rango === id ? "" : id);
+    setSimilar("");
+    setMostrar("");
+  };
+  const elegirSimilar = (nombre) => {
+    setSimilar(similar === nombre ? "" : nombre);
+    setMostrar("");
   };
   const quitarFiltros = () => {
     setFiltros(SIN_FILTROS);
     setMostrar("");
+    quitarPulsado();
   };
 
   const actualizar = async () => {
     setOcupado("actualizar");
     try {
       const r = await DocTec_ActualizarServicios();
-      toast.success(`Listado actualizado: ${miles(r.articulos)} artículos leídos de SAP.`);
+      toast.success(`Listado actualizado: ${miles(r.articulos)} servicios leídos de SAP.`);
       setVersion((v) => v + 1);
     } catch (e) {
       toast.error(e.response?.data?.message ?? "No se pudo actualizar. Revisa que la API y SAP estén disponibles.");
@@ -362,7 +414,7 @@ export const DocTecCalidadServicios = () => {
   const descargar = async () => {
     setOcupado("csv");
     try {
-      await DocTec_DescargarServiciosCsv(aplicados, { q: qAplicado, mostrar });
+      await DocTec_DescargarServiciosCsv(aplicados, { q: qAplicado, mostrar, rango, similar });
     } catch {
       setError("No se pudo descargar el CSV.");
     } finally {
@@ -379,10 +431,12 @@ export const DocTecCalidadServicios = () => {
     );
 
   const hayFiltros = Object.values(filtros).some((v) => v.length);
-  const nombres = resumen.lista ?? [];
-  const mayor = Math.max(...nombres.map((x) => x.n), 1);
-  // el detalle de arriba es el del nombre filtrado o, si no hay ninguno, el más grande
-  const elegido = nombres.find((x) => filtros.nombre_sugerido.includes(x.nombre)) ?? nombres[0];
+  const rangos = resumen.rangos ?? [];
+  const mayorRango = Math.max(...rangos.map((x) => x.servicios), 1);
+  // sin columna pulsada, a la derecha va la de los nombres más repetidos
+  const rangoVisto = rangos.find((x) => x.id === rango) ?? [...rangos].reverse().find((x) => x.nombres > 0);
+  const similares = (resumen.similares ?? []).filter((x) => x.rango === rangoVisto?.id);
+  const mayor = Math.max(...similares.map((x) => x.n), 1);
 
   return (
     <RaizDoc>
@@ -418,56 +472,63 @@ export const DocTecCalidadServicios = () => {
           </div>
           <div className="fg-pie">
             <p className="fg-cuenta">
-              {miles(resumen.total)} de {miles(resumen.corte.total_articulos)} artículos · Fuente: SAP
+              {miles(resumen.total)} de {miles(resumen.corte.total_articulos)} servicios · Fuente: SAP
             </p>
-            {(hayFiltros || mostrar) && <ButtonUI text="Quitar filtros" variant="outlined" onClick={quitarFiltros} />}
+            {(hayFiltros || mostrar || rango || similar) && <ButtonUI text="Quitar filtros" variant="outlined" onClick={quitarFiltros} />}
           </div>
         </form>
 
         {error && <p className="aviso">{error}</p>}
 
-        <section className="srv-nombres" aria-labelledby="t-nombres-srv">
-          <h2 id="t-nombres-srv">Nombres sugeridos de servicios y gastos</h2>
+        <section className="srv-detalle" aria-labelledby="t-lista-srv">
+          <h2 id="t-lista-srv">Detalle: Servicios</h2>
           <p className="srv-total">
-            {miles(resumen.nombres)} nombres · {miles(resumen.total)} artículos · Actualizado el {fechaCorte(resumen.corte.fecha_hora)}
+            {miles(resumen.nombres)} nombres sugeridos · {miles(resumen.total)} servicios · Actualizado el {fechaCorte(resumen.corte.fecha_hora)}
             {resumen.por_definir > 0 && (
               <button
                 type="button"
                 className="srv-revisar"
                 onClick={() => {
-                  setMostrar("por_definir");
+                  quitarPulsado();
                   setFiltros((f) => ({ ...f, nombre_sugerido: [] }));
-                  bajarAlDetalle();
+                  setMostrar("por_definir");
                 }}
               >
                 {miles(resumen.por_definir)} por definir
               </button>
             )}
           </p>
-          {elegido && (
-            <div className="srv-elegido" aria-live="polite">
-              <strong>
-                {frase(elegido.nombre)} · {miles(elegido.n)} artículo{elegido.n === 1 ? "" : "s"} · {miles(elegido.formas)} forma
-                {elegido.formas === 1 ? "" : "s"} de escribirlo
-              </strong>
-              <p>Ejemplos: {elegido.ejemplos.join("  ·  ")}</p>
-            </div>
-          )}
-          <div className="srv-lista">
-            {nombres.map((x) => (
-              <button type="button" key={x.nombre} className="srv-fila" aria-pressed={filtros.nombre_sugerido.includes(x.nombre)} onClick={() => elegirNombre(x.nombre)}>
-                <span>{frase(x.nombre)}</span>
-                <span className="srv-pista">
-                  <i style={{ width: `${(x.n / mayor) * 100}%` }} />
-                </span>
-                <span className="n">{miles(x.n)}</span>
-              </button>
-            ))}
+          <div className="srv-graficos">
+            <figure>
+              <figcaption>Servicios por veces que se repiten</figcaption>
+              <div className="srv-columnas">
+                {rangos.map((x) => (
+                  <button type="button" key={x.id} aria-pressed={rango === x.id} disabled={!x.servicios} onClick={() => elegirRango(x.id)}>
+                    <span>{miles(x.servicios)}</span>
+                    <i style={{ height: `${(x.servicios / mayorRango) * 70}%` }} />
+                    <span>{x.etiqueta}</span>
+                    <small>
+                      {miles(x.nombres)} nombre{x.nombres === 1 ? "" : "s"}
+                    </small>
+                  </button>
+                ))}
+              </div>
+            </figure>
+            <figure>
+              <figcaption>{rangoVisto ? `Nombres que se repiten: ${rangoVisto.etiqueta}` : "Nombres que se repiten"}</figcaption>
+              <div className="srv-lista">
+                {similares.map((x) => (
+                  <button type="button" key={x.nombre} className="srv-fila" aria-pressed={similar === x.nombre} onClick={() => elegirSimilar(x.nombre)}>
+                    <span>{frase(x.nombre)}</span>
+                    <span className="srv-pista">
+                      <i style={{ width: `${(x.n / mayor) * 100}%` }} />
+                    </span>
+                    <span className="n">{miles(x.n)}</span>
+                  </button>
+                ))}
+              </div>
+            </figure>
           </div>
-        </section>
-
-        <section className="srv-detalle" ref={detalleRef} aria-labelledby="t-lista-srv">
-          <h2 id="t-lista-srv">Detalle</h2>
           <div className="srv-barra">
             <div className="srv-sug-caja" onKeyDown={alTeclear} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setAbierto(false)}>
               <label className="campo-etq">
@@ -515,10 +576,10 @@ export const DocTecCalidadServicios = () => {
           </div>
 
           <p className="cuenta">
-            {miles(lista.total)} artículo{lista.total === 1 ? "" : "s"}
+            {miles(lista.total)} servicio{lista.total === 1 ? "" : "s"}
           </p>
           {!lista.filas.length && !lista.cargando ? (
-            <p className="aviso">Ningún artículo cumple los filtros. Prueba quitando alguno.</p>
+            <p className="aviso">Ningún servicio cumple los filtros. Prueba quitando alguno.</p>
           ) : (
             <>
               <div className="tabla-caja srv-continua" ref={cajaRef} onScroll={alDesplazar}>
@@ -528,11 +589,10 @@ export const DocTecCalidadServicios = () => {
                       <th>Empresa</th>
                       <th>Código</th>
                       <th>Nombre actual</th>
-                      <th>Nombre sugerido</th>
+                      <th>Grupo SAP</th>
                       <th>Código cuenta contable</th>
                       <th>Nombre cuenta contable</th>
-                      <th>Grupo SAP</th>
-                      <th>Activo</th>
+                      <th>Nombre sugerido</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -541,10 +601,11 @@ export const DocTecCalidadServicios = () => {
                         <td>{x.empresa}</td>
                         <td className="cod">{x.codigo}</td>
                         <td className="nom">{x.nombre}</td>
-                        <td>{frase(x.nombre_sugerido)}</td>
-                        <CeldasCuenta cuenta={x.compra} />
                         <td className="srv-grupo">{x.grupo || "—"}</td>
-                        <td>{x.activo || "—"}</td>
+                        <CeldasCuenta cuenta={x.compra} />
+                        <td className="srv-sugerido">
+                          <span>{x.nombre_sugerido}</span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -552,7 +613,7 @@ export const DocTecCalidadServicios = () => {
               </div>
               <p className="tabla-pie" aria-live="polite">
                 {lista.cargando
-                  ? "Cargando artículos…"
+                  ? "Cargando servicios…"
                   : lista.siguiente
                   ? `Mostrando ${miles(lista.filas.length)} de ${miles(lista.total)}. Sigue bajando para ver más.`
                   : ""}

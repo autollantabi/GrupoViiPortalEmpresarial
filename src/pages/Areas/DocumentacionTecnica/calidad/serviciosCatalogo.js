@@ -24,8 +24,8 @@ export async function DocTec_ObtenerServiciosResumen(filtros) {
 }
 
 /** Artículos de 100 en 100: { total, siguiente, filas[] }. */
-export async function DocTec_ObtenerServiciosArticulos(filtros, { q, mostrar, pagina }) {
-  const res = await axiosInstanceNew.get(`${BASE}/articulos`, { params: parametros(filtros, { q, mostrar, pagina }) });
+export async function DocTec_ObtenerServiciosArticulos(filtros, { q, mostrar, pagina, rango, similar }) {
+  const res = await axiosInstanceNew.get(`${BASE}/articulos`, { params: parametros(filtros, { q, mostrar, pagina, rango, similar }) });
   return res.data.data;
 }
 
@@ -36,8 +36,8 @@ export async function DocTec_ActualizarServicios() {
 }
 
 /** Descarga el CSV con los filtros actuales (con Axios, para que viaje la cabecera de sesión). */
-export async function DocTec_DescargarServiciosCsv(filtros, { q, mostrar }) {
-  const res = await axiosInstanceNew.get(`${BASE}/exportar`, { params: parametros(filtros, { q, mostrar }), responseType: "blob" });
+export async function DocTec_DescargarServiciosCsv(filtros, { q, mostrar, rango, similar }) {
+  const res = await axiosInstanceNew.get(`${BASE}/exportar`, { params: parametros(filtros, { q, mostrar, rango, similar }), responseType: "blob" });
   const url = URL.createObjectURL(res.data);
   const a = document.createElement("a");
   a.href = url;
