@@ -100,15 +100,67 @@ const Estilos = styled.div`
     margin: 0 0 16px;
     color: var(--suave);
   }
-  .srv-revisar {
-    margin-left: 12px;
-    border: 0;
-    border-radius: 8px;
-    padding: 4px 10px;
+  .srv-tarjetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 10px 0 8px;
+  }
+  .srv-tarjeta {
+    min-width: 12rem;
+    padding: 10px 16px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    background: var(--panel);
     font: inherit;
+    text-align: left;
+    color: var(--texto);
+  }
+  .srv-tarjeta span,
+  .srv-tarjeta small {
+    display: block;
+    font-size: 0.85rem;
+  }
+  .srv-tarjeta strong {
+    font-size: 1.6rem;
+  }
+  button.srv-tarjeta {
     cursor: pointer;
+  }
+  .srv-tarjeta.nombres {
+    background: var(--ok-fondo);
+    border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+    color: var(--ok);
+  }
+  .srv-tarjeta.pendientes {
     background: var(--aviso-fondo);
     color: var(--aviso);
+  }
+  .srv-nombres-lista {
+    columns: 22rem 3;
+    column-gap: 28px;
+    margin: 0 0 18px;
+  }
+  .srv-nombres-lista button {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 5px 8px;
+    border: 0;
+    border-bottom: 1px solid var(--borde);
+    background: none;
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    color: var(--texto);
+    cursor: pointer;
+    break-inside: avoid;
+  }
+  .srv-nombres-lista button:hover,
+  .srv-nombres-lista button[aria-pressed="true"] {
+    background: var(--ok-fondo);
+    color: var(--ok);
   }
   .srv-graficos {
     display: grid;
@@ -274,6 +326,7 @@ export const DocTecCalidadServicios = () => {
   const [mostrar, setMostrar] = useState("");
   const [rango, setRango] = useState(""); // columna pulsada
   const [similar, setSimilar] = useState(""); // nombre pulsado
+  const [verNombres, setVerNombres] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const [sugerencias, setSugerencias] = useState(null);
   const [activo, setActivo] = useState(-1);
@@ -430,6 +483,14 @@ export const DocTecCalidadServicios = () => {
       </RaizDoc>
     );
 
+  // el listado ignora el nombre elegido, para poder cambiar de uno a otro
+  const sugeridos = resumen.lista ?? [];
+  const actuales = sugeridos.reduce((s, x) => s + x.n, resumen.por_definir);
+  const elegirSugerido = (nombre) => {
+    const quitar = filtros.nombre_sugerido.length === 1 && filtros.nombre_sugerido[0] === nombre;
+    setFiltros((f) => ({ ...f, nombre_sugerido: quitar ? [] : [nombre] }));
+    setMostrar("");
+  };
   const hayFiltros = Object.values(filtros).some((v) => v.length);
   const rangos = resumen.rangos ?? [];
   const mayorRango = Math.max(...rangos.map((x) => x.servicios), 1);
@@ -482,22 +543,42 @@ export const DocTecCalidadServicios = () => {
 
         <section className="srv-detalle" aria-labelledby="t-lista-srv">
           <h2 id="t-lista-srv">Detalle: Servicios</h2>
-          <p className="srv-total">
-            {miles(resumen.nombres)} nombres sugeridos · {miles(resumen.total)} servicios · Actualizado el {fechaCorte(resumen.corte.fecha_hora)}
+          <div className="srv-tarjetas">
+            <div className="srv-tarjeta">
+              <span>Servicios actuales</span>
+              <strong>{miles(actuales)}</strong>
+            </div>
+            <button type="button" className="srv-tarjeta nombres" aria-expanded={verNombres} onClick={() => setVerNombres((v) => !v)}>
+              <span>Nombres sugeridos</span>
+              <strong>{miles(resumen.nombres)}</strong>
+              <small>{verNombres ? "Ocultar listado ▴" : "Ver listado ▾"}</small>
+            </button>
             {resumen.por_definir > 0 && (
               <button
                 type="button"
-                className="srv-revisar"
+                className="srv-tarjeta pendientes"
                 onClick={() => {
                   quitarPulsado();
                   setFiltros((f) => ({ ...f, nombre_sugerido: [] }));
                   setMostrar("por_definir");
                 }}
               >
-                {miles(resumen.por_definir)} por definir
+                <span>Por definir</span>
+                <strong>{miles(resumen.por_definir)}</strong>
               </button>
             )}
-          </p>
+          </div>
+          {verNombres && (
+            <div className="srv-nombres-lista">
+              {sugeridos.map((x) => (
+                <button type="button" key={x.nombre} aria-pressed={filtros.nombre_sugerido.includes(x.nombre)} onClick={() => elegirSugerido(x.nombre)}>
+                  <span>{x.nombre}</span>
+                  <span>{miles(x.n)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="srv-total">Actualizado el {fechaCorte(resumen.corte.fecha_hora)}</p>
           <div className="srv-graficos">
             <figure>
               <figcaption>Servicios por veces que se repiten</figcaption>
