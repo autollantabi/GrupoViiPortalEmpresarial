@@ -281,3 +281,7 @@ Completitud (1-dic): la pestaña de un campo entra con el filtro «Falta», la t
 Calidad › Servicios (2-dic): se muestra la cuenta contable de la última factura no anulada de compra (OPCH/PCH1) y de venta (OINV/INV1), con filtros y columnas en el CSV. No considera notas de crédito. El usuario SAP del despliegue necesita SELECT sobre OPCH, PCH1, OINV, INV1 y OACT.
 
 Calidad › Servicios (2-dic, cambio vigente): las cuentas ya no salen de la última factura sino de OGAR (regla del grupo para el año en curso): gasto = DfltExpn, ingreso = DfltIncom. El usuario SAP del despliegue necesita SELECT sobre OGAR y OACT. Respaldo de la versión con facturas: _respaldos/servicios_2026-12-02_antes_ogar.
+
+Calidad › Servicios (2-dic, último): solo se muestra la cuenta contable de gasto (OGAR.DfltExpn), como «Código cuenta contable» y «Nombre cuenta contable»; se quitó la cuenta de ingreso. Selector «Cuenta»: Todos o Con cuenta contable. «Mostrar» incluye «Mismo nombre» y «Cuentas distintas».
+
+Calidad › Servicios (2-dic, vigente): se desechan la categoría y el tipo sugeridos. La pantalla muestra solo servicios y gastos con cuenta contable de clase 5 y a cada uno le da un «Nombre sugerido» (reglas en `src/data/documentacion-tecnica/servicios.nombres.json` del backend; lo que ninguna reconoce queda «Por definir»). Gráfico con todos los nombres, filtro por nombre y CSV con nombre actual y sugerido. Reemplaza a las notas anteriores sobre «Cuenta», «Mismo nombre» y «Cuentas distintas».

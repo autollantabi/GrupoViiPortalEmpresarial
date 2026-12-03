@@ -1,7 +1,7 @@
 import { axiosInstanceNew } from "config/axiosConfig";
 
 /**
- * Calidad de Servicios (listado maestro con Tipo y Categoría sugeridos). Los datos los sirve el backend
+ * Calidad de Servicios (servicios y gastos con su nombre sugerido). Los datos los sirve el backend
  * del portal (API 2) en /documentacion-tecnica/calidad-servicios/*, con la sesión del portal y el
  * recurso documentaciontecnica.calidad.servicios (o su padre documentaciontecnica.calidad).
  */
@@ -17,15 +17,15 @@ function parametros(filtros, extra = {}) {
   return p;
 }
 
-/** Conteos por tipo y categoría, y opciones de los filtros (errores propagados). */
+/** Conteos por nombre sugerido y opciones de los filtros (errores propagados). */
 export async function DocTec_ObtenerServiciosResumen(filtros) {
   const res = await axiosInstanceNew.get(`${BASE}/resumen`, { params: parametros(filtros) });
   return res.data.data;
 }
 
 /** Artículos de 100 en 100: { total, siguiente, filas[] }. */
-export async function DocTec_ObtenerServiciosArticulos(filtros, { q, origen, cuentas, pagina }) {
-  const res = await axiosInstanceNew.get(`${BASE}/articulos`, { params: parametros(filtros, { q, origen, cuentas, pagina }) });
+export async function DocTec_ObtenerServiciosArticulos(filtros, { q, mostrar, pagina }) {
+  const res = await axiosInstanceNew.get(`${BASE}/articulos`, { params: parametros(filtros, { q, mostrar, pagina }) });
   return res.data.data;
 }
 
@@ -36,8 +36,8 @@ export async function DocTec_ActualizarServicios() {
 }
 
 /** Descarga el CSV con los filtros actuales (con Axios, para que viaje la cabecera de sesión). */
-export async function DocTec_DescargarServiciosCsv(filtros, { q, origen, cuentas }) {
-  const res = await axiosInstanceNew.get(`${BASE}/exportar`, { params: parametros(filtros, { q, origen, cuentas }), responseType: "blob" });
+export async function DocTec_DescargarServiciosCsv(filtros, { q, mostrar }) {
+  const res = await axiosInstanceNew.get(`${BASE}/exportar`, { params: parametros(filtros, { q, mostrar }), responseType: "blob" });
   const url = URL.createObjectURL(res.data);
   const a = document.createElement("a");
   a.href = url;
