@@ -88,6 +88,8 @@ import LiquidacionesPrecios from "pages/Areas/MDM/MDM_Crud/LiquidacionesPrecios"
 import LiquidacionPrecioDetalle from "pages/Areas/MDM/MDM_Crud/LiquidacionPrecioDetalle";
 import AdministracionProductos from "pages/Areas/MDM/AdministracionProductos/AdministracionProductos";
 import MDMImagenes from "pages/Areas/MDM/Imagenes/MDMImagenes";
+import RevisionImagenes from "pages/Areas/MDM/Imagenes/RevisionImagenes";
+import RechazadasImagenes from "pages/Areas/MDM/Imagenes/RechazadasImagenes";
 import CopiarProductos from "pages/Areas/MDM/AdministracionProductos/CopiarProductos";
 import ImportarProductos, { ImportarPrecios } from "pages/Areas/MDM/AdministracionProductos/ImportarProductos";
 import CopiarDesdeFactura, { CopiarPreciosDesdeFactura } from "pages/Areas/MDM/AdministracionProductos/CopiarDesdeFactura";
@@ -474,6 +476,20 @@ export const RoutesConfig = [
     title: "Administración de Imágenes",
     component: MDMImagenes,
     recurso: "mdm.imagenes",
+  },
+  {
+    // Solo el rol Jefatura (el backend vuelve a validarlo); recurso propio "mdm.imagenesrevision"
+    title: "Revisión de Imágenes",
+    component: RevisionImagenes,
+    recurso: "mdm.imagenesrevision",
+  },
+  {
+    // Se abre desde el botón "Mostrar rechazados" de Administración de Imágenes, no desde el menú.
+    title: "Imágenes rechazadas",
+    component: RechazadasImagenes,
+    recurso: "mdm.imagenes",
+    path: "/mdm/imagenes/rechazadas",
+    hideInSidebar: true,
   },
   {
     // Se abre desde la acción "Duplicar a empresa" del listado, no desde el menú.

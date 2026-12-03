@@ -98,5 +98,14 @@ export function tienePermisoEnRecurso(user, recurso, accion, empresa = null) {
   );
 }
 
+/**
+ * ¿Tiene el usuario ese rol (p. ej. 1 = Jefatura) en algún contexto que cubra el recurso?
+ * Igual que el backend: por recurso exacto o heredado de un padre, y no bloqueado.
+ */
+export const tieneRolEnRecurso = (user, recurso, idRol) =>
+  (Array.isArray(user?.CONTEXTOS) ? user.CONTEXTOS : []).some(
+    (contexto) => cubreRecurso(contexto, recurso) && Number(contexto.ID_ROL) === Number(idRol)
+  );
+
 export const puedeEditarRecurso = (user, recurso, empresa = null) =>
   tienePermisoEnRecurso(user, recurso, ACCION_EDITAR, empresa);

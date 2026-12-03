@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import styled from "styled-components";
 import { useTheme } from "context/ThemeContext";
@@ -11,6 +12,8 @@ import { ButtonUI } from "components/UI/Components/ButtonUI";
 import { IconUI } from "components/UI/Components/IconsUI";
 import { ModalUI } from "components/UI/Components/ModalUI";
 import {
+  enviarImagenARevisionMDM,
+  getRevisionesRechazadasMDM,
   getImagenesMDM,
   getPngImagenMDM,
   nuevaVersionImagen,
@@ -26,6 +29,7 @@ import {
   FiltrosContainer,
   OPCIONES_FILAS,
   PageInput,
+  PantallaCarga,
   PiePaginacion,
   Tabla,
   TablaScroll,
@@ -89,6 +93,13 @@ const Miniatura = styled.button`
     height: 100%;
     object-fit: contain;
   }
+`;
+
+const Casilla = styled.input`
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: ${({ theme }) => theme.colors.primary};
 `;
 
 const BotonEditar = styled.button`
@@ -241,6 +252,14 @@ function MDMImagenes() {
   const inputArchivoRef = useRef(null);
   const pendienteRef = useRef(null); // { item, tipo } elegido antes de abrir el selector
 
+  /* Selección de artículos para "Actualizar imagen" (se conserva al cambiar de página o de filtro) */
+  const [seleccion, setSeleccion] = useState({}); // { clave: { empresa, codigo } }
+  const navigate = useNavigate();
+  const [enviando, setEnviando] = useState(false);
+  const [totalRechazadas, setTotalRechazadas] = useState(0);
+  const inputRevisionRef = useRef(null);
+  const cantidadSeleccionada = Object.keys(seleccion).length;
+
   /* La búsqueda se aplica con un pequeño retraso para no consultar por cada tecla */
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -369,6 +388,76 @@ function MDMImagenes() {
     }
   };
 
+  /* ------------------------- Selección y envío a revisión ------------------------- */
+
+  const alternarSeleccion = (item) => {
+    const clave = claveItem(item);
+    setSeleccion((prev) => {
+      const siguiente = { ...prev };
+      if (siguiente[clave]) delete siguiente[clave];
+      else siguiente[clave] = { empresa: item.EMPRESA, codigo: item.CODIGO };
+      return siguiente;
+    });
+  };
+
+  const todosMarcados = items.length > 0 && items.every((item) => seleccion[claveItem(item)]);
+
+  const alternarPagina = () => {
+    setSeleccion((prev) => {
+      const siguiente = { ...prev };
+      items.forEach((item) => {
+        const clave = claveItem(item);
+        if (todosMarcados) delete siguiente[clave];
+        else siguiente[clave] = { empresa: item.EMPRESA, codigo: item.CODIGO };
+      });
+      return siguiente;
+    });
+  };
+
+  /* "Mostrar rechazados" solo se habilita si de verdad hay imágenes rechazadas */
+  const consultarRechazadas = useCallback(async () => {
+    if (!puedeEditar) return;
+    try {
+      const data = await getRevisionesRechazadasMDM({ page: 1, size: 1 });
+      setTotalRechazadas(data?.Paginacion?.total || 0);
+    } catch (err) {
+      console.error("Error al consultar las imágenes rechazadas:", err);
+      setTotalRechazadas(0);
+    }
+  }, [puedeEditar]);
+
+  useEffect(() => {
+    consultarRechazadas();
+  }, [consultarRechazadas]);
+
+  const pedirImagenParaRevision = () => {
+    inputRevisionRef.current.value = "";
+    inputRevisionRef.current.click();
+  };
+
+  const alElegirImagenParaRevision = async (e) => {
+    const archivo = e.target.files?.[0];
+    if (!archivo || !cantidadSeleccionada) return;
+    if (archivo.type !== "image/png" && archivo.type !== "image/webp") {
+      toast.error("Solo se permiten imágenes PNG o WebP");
+      return;
+    }
+
+    setEnviando(true);
+    try {
+      const resultado = await enviarImagenARevisionMDM({ items: Object.values(seleccion), archivo });
+      toast.success(
+        `Imagen enviada a revisión para ${resultado.Articulos} artículo${resultado.Articulos === 1 ? "" : "s"}`
+      );
+      setSeleccion({});
+    } catch (err) {
+      console.error("Error al enviar la imagen a revisión:", err);
+      toast.error(err?.response?.data?.message || "No se pudo enviar la imagen a revisión");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   /* ------------------------- Visor ------------------------- */
 
   const abrirVisor = (item, tipo, src) => setVisor({ item, tipo, src });
@@ -421,10 +510,22 @@ function MDMImagenes() {
           <Tabla>
             <thead>
               <tr>
+                {puedeEditar && (
+                  <Th style={{ width: "36px" }}>
+                    <Casilla
+                      theme={theme}
+                      type="checkbox"
+                      checked={todosMarcados}
+                      onChange={alternarPagina}
+                      title="Marcar o desmarcar todos los artículos de la página"
+                    />
+                  </Th>
+                )}
                 <Th>Empresa</Th>
                 <Th>Código SAP</Th>
                 <Th>Artículo</Th>
                 <Th>Cod. Proveedor</Th>
+                <Th>Diseño</Th>
                 <Th>Imagen PNG</Th>
                 <Th>Imagen WebP</Th>
               </tr>
@@ -434,10 +535,22 @@ function MDMImagenes() {
                 const clave = claveItem(item);
                 return (
                   <Fila key={clave} $par={index % 2 === 0}>
+                    {puedeEditar && (
+                      <Td>
+                        <Casilla
+                          theme={theme}
+                          type="checkbox"
+                          checked={Boolean(seleccion[clave])}
+                          onChange={() => alternarSeleccion(item)}
+                          title="Marcar para actualizar su imagen"
+                        />
+                      </Td>
+                    )}
                     <Td>{item.EMPRESA}</Td>
                     <Td>{item.IDENTIFICADOR}</Td>
                     <Td $wrap>{item.NOMBRE || "—"}</Td>
                     <Td>{item.CODIGO_PROVEEDOR || "—"}</Td>
+                    <Td $wrap>{item.DISENIO || "—"}</Td>
                     {["png", "webp"].map((tipo) => (
                       <Td key={tipo}>
                         <ImagenCelda
@@ -501,6 +614,7 @@ function MDMImagenes() {
       alignItems="flex-start"
       style={{ padding: 0, overflow: "hidden" }}
     >
+      <PantallaCarga visible={enviando} mensaje="Procesando..." />
       <Contenedor theme={theme}>
         <Encabezado>
           <TextUI weight="bold" size="22px">
@@ -508,7 +622,48 @@ function MDMImagenes() {
           </TextUI>
         </Encabezado>
 
-        <FiltrosContainer theme={theme}>
+        <FiltrosContainer theme={theme} style={{ flexDirection: "column", alignItems: "stretch" }}>
+          {/* Fila 1: acciones, alineadas a la derecha */}
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <ButtonUI
+              iconLeft="FaRotateRight"
+              variant="outlined"
+              onClick={() => {
+                cargar();
+                consultarRechazadas();
+              }}
+              disabled={loading}
+              title="Refrescar el listado con los filtros aplicados"
+            />
+            {puedeEditar && (
+              <>
+                <ButtonUI
+                  text={totalRechazadas > 0 ? `Mostrar rechazados (${totalRechazadas})` : "Mostrar rechazados"}
+                  iconLeft="FaCircleXmark"
+                  variant="outlined"
+                  onClick={() => navigate("/mdm/imagenes/rechazadas")}
+                  disabled={enviando || totalRechazadas === 0}
+                />
+                {cantidadSeleccionada > 0 && (
+                  <ButtonUI
+                    text="Limpiar"
+                    variant="outlined"
+                    onClick={() => setSeleccion({})}
+                    disabled={enviando}
+                  />
+                )}
+                <ButtonUI
+                  text={cantidadSeleccionada > 0 ? `Actualizar imagen (${cantidadSeleccionada})` : "Actualizar imagen"}
+                  iconLeft="FaUpload"
+                  onClick={pedirImagenParaRevision}
+                  disabled={cantidadSeleccionada === 0 || enviando}
+                />
+              </>
+            )}
+          </div>
+
+          {/* Fila 2: filtros, alineados a la izquierda */}
+          <div style={{ display: "flex", gap: "14px", alignItems: "flex-end", justifyContent: "flex-start", flexWrap: "wrap" }}>
           <SelectUI
             label="Empresa"
             options={OPCIONES_EMPRESAS}
@@ -549,14 +704,6 @@ function MDMImagenes() {
             />
           </FiltroGrupo>
 
-          <div>
-            <ButtonUI
-              iconLeft="FaRotateRight"
-              variant="outlined"
-              onClick={cargar}
-              disabled={loading}
-              title="Refrescar el listado con los filtros aplicados"
-            />
           </div>
         </FiltrosContainer>
 
@@ -565,6 +712,14 @@ function MDMImagenes() {
 
       {/* Selector de archivo compartido: su `accept` se ajusta al tipo antes de abrirlo */}
       <input ref={inputArchivoRef} type="file" style={{ display: "none" }} onChange={alElegirArchivo} />
+      {/* Selector para "Actualizar imagen": acepta PNG o WebP indistintamente */}
+      <input
+        ref={inputRevisionRef}
+        type="file"
+        accept="image/png,image/webp,.png,.webp"
+        style={{ display: "none" }}
+        onChange={alElegirImagenParaRevision}
+      />
 
       <ModalUI
         isOpen={Boolean(visor)}

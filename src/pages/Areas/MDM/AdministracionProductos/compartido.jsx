@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import styled, { keyframes } from "styled-components";
 import { ModalUI } from "components/UI/Components/ModalUI";
 import { TextUI } from "components/UI/Components/TextUI";
@@ -38,12 +39,15 @@ const Giro = styled.div`
 
 /* Bloquea la pantalla con un spinner mientras se ejecuta una acción (p. ej. sincronizar con SAP) */
 export const PantallaCarga = ({ visible, mensaje = "Procesando..." }) =>
-  visible ? (
-    <CapaCarga role="alert" aria-busy="true">
-      <Giro />
-      <span>{mensaje}</span>
-    </CapaCarga>
-  ) : null;
+  visible
+    ? createPortal(
+        <CapaCarga role="alert" aria-busy="true">
+          <Giro />
+          <span>{mensaje}</span>
+        </CapaCarga>,
+        document.body
+      )
+    : null;
 
 /* Confirmación previa a enviar precios a SAP (botón "Actualizar precios sap") */
 export const ConfirmarActualizarSap = ({ abierto, onCerrar, onConfirmar }) => (

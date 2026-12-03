@@ -72,5 +72,69 @@ export const reemplazarImagenMDM = async ({ empresa, identificador, tipo, archiv
   return response.data.data;
 };
 
+/* ------------------------- Revisión (aprobación) de imágenes ------------------------- */
+
+/**
+ * Sube una imagen (PNG o WebP) para varios artículos; queda pendiente de revisión por Jefatura.
+ * @param {Object} datos
+ * @param {Array<{empresa: string, codigo: string}>} datos.items - codigo = dit_codigo
+ * @param {File} datos.archivo
+ */
+export const enviarImagenARevisionMDM = async ({ items, archivo }) => {
+  const formData = new FormData();
+  formData.append("items", JSON.stringify(items));
+  formData.append("archivo", archivo);
+  const response = await axiosInstanceNew.post("/mdm/imagenes/revisiones", formData);
+  return response.data.data;
+};
+
+/** Revisiones pendientes (solo Jefatura). Por defecto de a una por página. */
+export const getRevisionesPendientesMDM = async ({ page = 1, size = 1 } = {}) => {
+  const response = await axiosInstanceNew.get("/mdm/imagenes/revisiones", { params: { page, size } });
+  if (response.data && response.data.status === "Ok!") return response.data.data;
+  return { Paginacion: null, Items: [] };
+};
+
+/** Bytes de la imagen temporal de una revisión */
+export const getImagenRevisionMDM = async (id, version = nuevaVersionImagen()) => {
+  const response = await axiosInstanceNew.get(`/mdm/imagenes/revisiones/${id}/imagen`, {
+    params: { v: version },
+    responseType: "blob",
+    headers: { "Cache-Control": "no-cache" },
+  });
+  return response.data;
+};
+
+export const aprobarRevisionImagenMDM = async (id) => {
+  const response = await axiosInstanceNew.post(`/mdm/imagenes/revisiones/${id}/aprobar`);
+  return response.data.data;
+};
+
+export const rechazarRevisionImagenMDM = async (id, motivo) => {
+  const response = await axiosInstanceNew.post(`/mdm/imagenes/revisiones/${id}/rechazar`, { motivo });
+  return response.data.data;
+};
+
+/** Imágenes rechazadas (las ve quien puede editar imágenes). Por defecto de a una por página. */
+export const getRevisionesRechazadasMDM = async ({ page = 1, size = 1 } = {}) => {
+  const response = await axiosInstanceNew.get("/mdm/imagenes/revisiones/rechazadas", { params: { page, size } });
+  if (response.data && response.data.status === "Ok!") return response.data.data;
+  return { Paginacion: null, Items: [] };
+};
+
+/** Cambia la imagen (PNG o WebP) de una revisión rechazada; sigue rechazada hasta reenviarla */
+export const reemplazarImagenRechazadaMDM = async (id, archivo) => {
+  const formData = new FormData();
+  formData.append("archivo", archivo);
+  const response = await axiosInstanceNew.post(`/mdm/imagenes/revisiones/${id}/imagen-rechazada`, formData);
+  return response.data.data;
+};
+
+/** Devuelve una revisión rechazada a pendiente para que Jefatura la vuelva a revisar */
+export const reenviarRevisionImagenMDM = async (id) => {
+  const response = await axiosInstanceNew.post(`/mdm/imagenes/revisiones/${id}/reenviar`);
+  return response.data.data;
+};
+
 /** Decimal anti-caché, p. ej. 0.1512364: se agrega como ?{numero} a la ruta de la imagen */
 export const nuevaVersionImagen = () => Math.random();
