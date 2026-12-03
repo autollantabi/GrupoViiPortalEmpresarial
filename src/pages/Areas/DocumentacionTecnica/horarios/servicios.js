@@ -25,7 +25,7 @@ export async function DocTec_GuardarHorarios(borrador) {
   return res.data.data;
 }
 
-/** Vuelve a la propuesta inicial. */
+/** Vuelve a la versión anterior al último guardado. */
 export async function DocTec_RestaurarHorarios() {
   const res = await axiosInstanceNew.post(`${BASE}/restaurar`);
   return res.data.data;
