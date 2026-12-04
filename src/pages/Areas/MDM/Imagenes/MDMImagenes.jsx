@@ -102,6 +102,42 @@ const Casilla = styled.input`
   accent-color: ${({ theme }) => theme.colors.primary};
 `;
 
+/* Artículos con una imagen pendiente de revisión: fondo pastel y badge "En revisión" */
+const FilaEnRevision = styled(Fila)`
+  background: rgba(56, 189, 248, 0.18);
+
+  &:hover {
+    background: rgba(56, 189, 248, 0.28);
+  }
+`;
+
+const BadgeRevision = styled.span`
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #075985;
+  background: #bae6fd;
+  border: 1px solid #0ea5e9;
+`;
+
+/* Artículos con una imagen rechazada por corregir: fondo rosa pastel y badge "Rechazada" */
+const FilaRechazada = styled(Fila)`
+  background: rgba(251, 113, 133, 0.16);
+
+  &:hover {
+    background: rgba(251, 113, 133, 0.26);
+  }
+`;
+
+const BadgeRechazada = styled(BadgeRevision)`
+  color: #9f1239;
+  background: #fecdd3;
+  border-color: #f43f5e;
+`;
+
 const BotonEditar = styled.button`
   display: flex;
   align-items: center;
@@ -533,8 +569,9 @@ function MDMImagenes() {
             <tbody>
               {items.map((item, index) => {
                 const clave = claveItem(item);
+                const FilaItem = item.EN_REVISION ? FilaEnRevision : item.RECHAZADA ? FilaRechazada : Fila;
                 return (
-                  <Fila key={clave} $par={index % 2 === 0}>
+                  <FilaItem key={clave} $par={index % 2 === 0}>
                     {puedeEditar && (
                       <Td>
                         <Casilla
@@ -548,7 +585,19 @@ function MDMImagenes() {
                     )}
                     <Td>{item.EMPRESA}</Td>
                     <Td>{item.IDENTIFICADOR}</Td>
-                    <Td $wrap>{item.NOMBRE || "—"}</Td>
+                    <Td $wrap>
+                      {item.NOMBRE || "—"}
+                      {item.EN_REVISION && (
+                        <div>
+                          <BadgeRevision>En revisión</BadgeRevision>
+                        </div>
+                      )}
+                      {item.RECHAZADA && (
+                        <div>
+                          <BadgeRechazada>Rechazada</BadgeRechazada>
+                        </div>
+                      )}
+                    </Td>
                     <Td>{item.CODIGO_PROVEEDOR || "—"}</Td>
                     <Td $wrap>{item.DISENIO || "—"}</Td>
                     {["png", "webp"].map((tipo) => (
@@ -564,7 +613,7 @@ function MDMImagenes() {
                         />
                       </Td>
                     ))}
-                  </Fila>
+                  </FilaItem>
                 );
               })}
             </tbody>

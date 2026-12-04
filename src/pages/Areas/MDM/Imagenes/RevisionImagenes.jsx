@@ -14,6 +14,7 @@ import {
   getImagenRevisionMDM,
   getRevisionesPendientesMDM,
   getRevisionesRechazadasMDM,
+  quitarArticuloRevisionImagenMDM,
   rechazarRevisionImagenMDM,
   reemplazarImagenRechazadaMDM,
   reenviarRevisionImagenMDM,
@@ -93,29 +94,50 @@ const RutaTemporal = styled.div`
 const ColumnaEmpresas = styled.div`
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  overflow-y: auto;
-  padding-right: 4px;
+  gap: 10px;
 `;
 
-const CardEmpresa = styled.div`
+const ScrollTabla = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: 10px;
-  overflow: hidden;
   background: ${({ theme }) => theme.colors.backgroundCard};
 `;
 
-const TituloCard = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
+/* Fila que separa los artículos de cada empresa */
+const FilaEmpresa = styled.td`
+  padding: 8px 10px;
   font-weight: 700;
+  font-size: 13px;
   background: ${({ theme }) => theme.colors.primary}14;
   color: ${({ theme }) => theme.colors.primary};
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+`;
+
+const BotonQuitar = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.error}66;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.error};
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.error}1a;
+  }
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
 `;
 
 const CabeceraImagen = styled.div`
@@ -201,6 +223,7 @@ function RevisionImagenes({ modo = "pendientes" }) {
   const inputImagenRef = useRef(null);
   const [versionImagen, setVersionImagen] = useState(() => nuevaVersionImagen());
   const [modalReenvio, setModalReenvio] = useState(false);
+  const [articuloAQuitar, setArticuloAQuitar] = useState(null); // { empresa, codigo, nombre }
 
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(null);
@@ -317,6 +340,23 @@ function RevisionImagenes({ modo = "pendientes" }) {
     }
   };
 
+  const quitarArticulo = async () => {
+    if (!revision || !articuloAQuitar || procesando) return;
+    const { empresa, codigo } = articuloAQuitar;
+    setArticuloAQuitar(null);
+    setProcesando(true);
+    try {
+      await quitarArticuloRevisionImagenMDM(revision.ID, { empresa, codigo });
+      toast.success("Artículo removido de la imagen");
+      await cargar(page);
+    } catch (err) {
+      console.error("Error al remover el artículo:", err);
+      toast.error(err?.response?.data?.message || "No se pudo remover el artículo");
+    } finally {
+      setProcesando(false);
+    }
+  };
+
   const reenviar = async () => {
     if (!revision || procesando) return;
     setModalReenvio(false);
@@ -412,6 +452,8 @@ function RevisionImagenes({ modo = "pendientes" }) {
       );
     }
 
+    const totalArticulos = (revision.Empresas || []).reduce((suma, g) => suma + g.Articulos.length, 0);
+
     return (
       <>
         <Cuerpo>
@@ -452,34 +494,57 @@ function RevisionImagenes({ modo = "pendientes" }) {
 
           <ColumnaEmpresas>
             <TextUI weight="bold">Se aplicará a estos artículos</TextUI>
-            {(revision.Empresas || []).map((grupo) => (
-              <CardEmpresa key={grupo.EMPRESA} theme={theme}>
-                <TituloCard theme={theme}>
-                  <span>{grupo.EMPRESA}</span>
-                  <span>
-                    {grupo.Articulos.length} artículo{grupo.Articulos.length === 1 ? "" : "s"}
-                  </span>
-                </TituloCard>
-                <Tabla>
-                  <thead>
-                    <tr>
-                      <Th>Código SAP</Th>
-                      <Th>Nombre</Th>
-                      <Th>Diseño</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {grupo.Articulos.map((articulo, index) => (
-                      <Fila key={articulo.CODIGO} $par={index % 2 === 0}>
-                        <Td>{articulo.CODIGO}</Td>
-                        <Td $wrap>{articulo.NOMBRE || "—"}</Td>
-                        <Td $wrap>{articulo.DISENIO || "—"}</Td>
-                      </Fila>
-                    ))}
-                  </tbody>
-                </Tabla>
-              </CardEmpresa>
-            ))}
+            <ScrollTabla theme={theme}>
+              <Tabla>
+                <thead>
+                  <tr>
+                    <Th>Código SAP</Th>
+                    <Th>Nombre</Th>
+                    <Th>Diseño</Th>
+                    <Th $ancho="44px" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {(revision.Empresas || []).map((grupo) => (
+                    <React.Fragment key={grupo.EMPRESA}>
+                      <tr>
+                        <FilaEmpresa theme={theme} colSpan={4}>
+                          {grupo.EMPRESA} · {grupo.Articulos.length} artículo{grupo.Articulos.length === 1 ? "" : "s"}
+                        </FilaEmpresa>
+                      </tr>
+                      {grupo.Articulos.map((articulo, index) => (
+                        <Fila key={`${grupo.EMPRESA}|${articulo.CODIGO}`} $par={index % 2 === 0}>
+                          <Td>{articulo.CODIGO}</Td>
+                          <Td $wrap>{articulo.NOMBRE || "—"}</Td>
+                          <Td $wrap>{articulo.DISENIO || "—"}</Td>
+                          <Td $align="center">
+                            <BotonQuitar
+                              theme={theme}
+                              type="button"
+                              disabled={procesando || totalArticulos <= 1}
+                              onClick={() =>
+                                setArticuloAQuitar({
+                                  empresa: grupo.EMPRESA,
+                                  codigo: articulo.CODIGO,
+                                  nombre: articulo.NOMBRE,
+                                })
+                              }
+                              title={
+                                totalArticulos <= 1
+                                  ? "La imagen debe aplicarse al menos a un artículo"
+                                  : "Quitar este artículo de la imagen"
+                              }
+                            >
+                              <IconUI name="FaXmark" size={13} color="currentColor" />
+                            </BotonQuitar>
+                          </Td>
+                        </Fila>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </Tabla>
+            </ScrollTabla>
           </ColumnaEmpresas>
         </Cuerpo>
 
@@ -601,6 +666,28 @@ function RevisionImagenes({ modo = "pendientes" }) {
       >
         <TextUI>
           La imagen se enviará nuevamente a revisión. ¿Desea continuar?
+        </TextUI>
+      </ModalUI>
+
+      <ModalUI
+        isOpen={Boolean(articuloAQuitar)}
+        onClose={() => setArticuloAQuitar(null)}
+        title="Quitar artículo"
+        maxWidth="480px"
+        width="90%"
+        saveText="Quitar"
+        cancelText="Cancelar"
+        saveButtonColor={theme.colors.error}
+        onSave={quitarArticulo}
+        isAsync={false}
+      >
+        <TextUI>
+          La imagen ya no se aplicará a{" "}
+          <strong>
+            {articuloAQuitar?.codigo}
+            {articuloAQuitar?.nombre ? ` · ${articuloAQuitar.nombre}` : ""}
+          </strong>{" "}
+          ({articuloAQuitar?.empresa}). ¿Desea continuar?
         </TextUI>
       </ModalUI>
 

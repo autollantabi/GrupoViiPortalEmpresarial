@@ -130,6 +130,12 @@ export const reemplazarImagenRechazadaMDM = async (id, archivo) => {
   return response.data.data;
 };
 
+/** Quita un artículo de la imagen (revisión pendiente o rechazada); siempre debe quedar al menos uno */
+export const quitarArticuloRevisionImagenMDM = async (id, { empresa, codigo }) => {
+  const response = await axiosInstanceNew.post(`/mdm/imagenes/revisiones/${id}/quitar-articulo`, { empresa, codigo });
+  return response.data.data;
+};
+
 /** Devuelve una revisión rechazada a pendiente para que Jefatura la vuelva a revisar */
 export const reenviarRevisionImagenMDM = async (id) => {
   const response = await axiosInstanceNew.post(`/mdm/imagenes/revisiones/${id}/reenviar`);
